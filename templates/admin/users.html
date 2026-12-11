@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Manage Users & Farmers — Admin{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Farmers & Platform Users</h2>
+                <p class="text-muted mb-0">Verify farmer badges and manage account access.</p>
+            </div>
+            <div class="d-flex gap-1">
+                <a href="{{ url_for('admin.users') }}" class="btn btn-sm {% if not role_filter %}btn-kd-primary{% else %}btn-light border{% endif %}">All</a>
+                <a href="{{ url_for('admin.users', role='farmer') }}" class="btn btn-sm {% if role_filter == 'farmer' %}btn-kd-primary{% else %}btn-light border{% endif %}">Farmers</a>
+                <a href="{{ url_for('admin.users', role='buyer') }}" class="btn btn-sm {% if role_filter == 'buyer' %}btn-kd-primary{% else %}btn-light border{% endif %}">Buyers</a>
+                <a href="{{ url_for('admin.users', role='admin') }}" class="btn btn-sm {% if role_filter == 'admin' %}btn-kd-primary{% else %}btn-light border{% endif %}">Admins</a>
+            </div>
+        </div>
+
+        <div class="kd-card p-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name & Email</th>
+                            <th>Role</th>
+                            <th>Location / Farm</th>
+                            <th>Verification</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ u.full_name }}</div>
+                                <small class="text-muted">{{ u.email }} • {{ u.phone }}</small>
+                            </td>
+                            <td>
+                                <span class="badge {% if u.role == 'farmer' %}bg-success{% elif u.role == 'admin' %}bg-dark{% else %}bg-primary{% endif %} text-uppercase">
+                                    {{ u.role }}
+                                </span>
+                                {% if u.role == 'buyer' %}
+                                <small class="d-block text-muted">{{ u.buyer_type|title }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.role == 'farmer' %}
+                                <div class="fw-semibold">{{ u.display_farm }}</div>
+                                {% endif %}
+                                <small class="text-muted">{{ u.location }}</small>
+                            </td>
+                            <td>
+                                {% if u.role == 'farmer' %}
+                                    {% if u.is_verified %}
+                                    <span class="kd-verified-pill"><i class="fa-solid fa-circle-check"></i>Verified</span>
+                                    {% else %}
+                                    <span class="badge bg-warning-subtle text-warning border">Pending</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted small">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                <span class="badge bg-success-subtle text-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-danger-subtle text-danger">Suspended</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    {% if u.role == 'farmer' %}
+                                    <form method="POST" action="{{ url_for('admin.toggle_verify', user_id=u.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm {% if u.is_verified %}btn-outline-secondary{% else %}btn-success{% endif %}">
+                                            {{ 'Unverify' if u.is_verified else 'Verify' }}
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    {% if u.role != 'admin' %}
+                                    <form method="POST" action="{{ url_for('admin.toggle_active', user_id=u.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                            {{ 'Suspend' if u.is_active else 'Activate' }}
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

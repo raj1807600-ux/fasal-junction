@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}My Orders — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">My Farm Orders</h2>
+                <p class="text-muted mb-0">Track live farm-to-door progress and middleman savings.</p>
+            </div>
+            <div class="d-flex gap-3">
+                <div class="kd-card px-3 py-2 text-center">
+                    <small class="text-muted d-block">Total Spent</small>
+                    <strong class="text-dark">₹{{ "{:,.2f}".format(total_spent) }}</strong>
+                </div>
+                <div class="kd-card px-3 py-2 text-center bg-success-subtle border-success-subtle">
+                    <small class="text-success d-block fw-bold">Total Saved vs Mandi</small>
+                    <strong class="text-success">₹{{ "{:,.2f}".format(total_saved) }}</strong>
+                </div>
+            </div>
+        </div>
+
+        {% if orders %}
+        <div class="d-grid gap-4">
+            {% set steps = ['Pending', 'Accepted', 'Packed', 'Dispatched', 'Delivered'] %}
+            {% for o in orders %}
+            <div class="kd-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <span class="fw-bold fs-5 me-2">{{ o.order_number }}</span>
+                        <span class="badge bg-light text-dark border"><i class="fa-solid fa-tractor text-success me-1"></i>{{ o.farmer.display_farm }}</span>
+                        {% if o.is_bulk_order %}<span class="badge bg-info text-dark ms-1">BULK</span>{% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success-subtle text-success px-3 py-2">Saved ₹{{ "{:,.2f}".format(o.estimated_savings) }}</span>
+                        <a href="{{ url_for('buyer.invoice', order_id=o.id) }}" class="btn btn-sm btn-light border"><i class="fa-solid fa-file-invoice me-1"></i>Invoice</a>
+                        {% if o.status == 'Pending' %}
+                        <form method="POST" action="{{ url_for('buyer.cancel_order', order_id=o.id) }}" onsubmit="return confirm('Cancel this pending order?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if o.status in steps %}
+                {% set cur_idx = steps.index(o.status) %}
+                <div class="kd-stepper mb-3">
+                    {% for st in steps %}
+                    {% set idx = loop.index0 %}
+                    <div class="kd-step {% if idx < cur_idx %}done{% elif idx == cur_idx %}current{% endif %}">
+                        <div class="kd-step-dot">
+                            {% if idx < cur_idx %}<i class="fa-solid fa-check"></i>{% else %}{{ loop.index }}{% endif %}
+                        </div>
+                        <small class="d-block fw-semibold">{{ st }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-danger py-2 px-3 small mb-3">
+                    Order Status: <strong>{{ o.status }}</strong>
+                </div>
+                {% endif %}
+
+                <div class="row g-3 pt-2 border-top small">
+                    <div class="col-md-7">
+                        {% for item in o.items %}
+                        <div class="d-flex justify-content-between py-1">
+                            <span>{{ item.product_name }} (<strong>{{ item.quantity|int }} {{ item.unit }}</strong> × ₹{{ "{:,.2f}".format(item.unit_price) }})</span>
+                            <span class="fw-bold">₹{{ "{:,.2f}".format(item.subtotal) }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-md-5 text-md-end">
+                        <div class="text-muted">Payment: {{ o.payment_method }} ({{ o.payment_status }})</div>
+                        <div class="text-muted">Ship to: {{ o.delivery_address }}</div>
+                        <div class="fs-5 fw-bold text-success mt-1">Total: ₹{{ "{:,.2f}".format(o.total_amount) }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="kd-card p-5 text-center">
+            <i class="fa-solid fa-receipt fa-3x text-success mb-3 opacity-50"></i>
+            <h4 class="fw-bold">No orders placed yet</h4>
+            <p class="text-muted">Your direct farmer orders will be tracked here step by step.</p>
+            <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-primary">Shop Fresh Produce</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

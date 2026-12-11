@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — Fasal Junction{% endblock %}
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="kd-card p-5 mx-auto" style="max-width: 520px;">
+        <i class="fa-solid fa-seedling fa-3x text-success mb-3"></i>
+        <h2 class="fw-bold">404 — Harvest Not Found</h2>
+        <p class="text-muted">The page or product listing you requested could not be found.</p>
+        <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-primary">Explore Marketplace</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if product else 'Add' }} Produce — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="kd-card p-4 p-md-5">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h3 class="fw-bold mb-1">{{ 'Edit Produce Listing' if product else 'List New Agricultural Produce' }}</h3>
+                            <p class="text-muted small mb-0">Set your direct farm-gate price and compare transparently against mandi retail prices.</p>
+                        </div>
+                        <a href="{{ url_for('farmer.products') }}" class="btn btn-sm btn-light border">Back to Listings</a>
+                    </div>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label small fw-bold">Product Name *</label>
+                                <input type="text" name="name" value="{{ product.name if product else '' }}" class="form-control rounded-3" required placeholder="e.g. Organic Vine Tomatoes">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Category *</label>
+                                <select name="category" class="form-select rounded-3">
+                                    {% for cat in categories %}
+                                    <option value="{{ cat }}" {% if product and product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Available Quantity *</label>
+                                <input type="number" step="0.1" min="0" name="quantity" value="{{ product.quantity if product else '' }}" class="form-control rounded-3" required placeholder="e.g. 500">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Unit *</label>
+                                <select name="unit" class="form-select rounded-3">
+                                    {% for u in units %}
+                                    <option value="{{ u }}" {% if product and product.unit == u %}selected{% endif %}>{{ u }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Quality Grade</label>
+                                <select name="quality_grade" class="form-select rounded-3">
+                                    {% for g in grades %}
+                                    <option value="{{ g }}" {% if product and product.quality_grade == g %}selected{% endif %}>{{ g }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Your Direct Farm Price (₹ per unit) *</label>
+                                <input type="number" step="0.01" min="1" id="farmPriceInput" name="price" value="{{ product.price if product else '' }}" class="form-control rounded-3" required placeholder="e.g. 28">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Traditional Mandi / Retail Price (₹)</label>
+                                <input type="number" step="0.01" min="1" id="mandiPriceInput" name="market_price" value="{{ product.market_price if product else '' }}" class="form-control rounded-3" placeholder="Optional — auto-calculated if blank">
+                            </div>
+                            <div class="col-12">
+                                <span id="liveSavingsBadge" class="badge bg-light text-secondary border px-3 py-2">Enter prices to preview buyer savings</span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Min Bulk Quantity (Optional)</label>
+                                <input type="number" step="1" name="min_bulk_qty" value="{{ product.min_bulk_qty if product and product.min_bulk_qty else '' }}" class="form-control rounded-3" placeholder="e.g. 50">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Bulk Discount Price (₹ per unit)</label>
+                                <input type="number" step="0.01" name="bulk_price" value="{{ product.bulk_price if product and product.bulk_price else '' }}" class="form-control rounded-3" placeholder="e.g. 24">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Farm Location *</label>
+                                <input type="text" name="location" value="{{ product.location if product else farmer.location }}" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Harvest Date</label>
+                                <input type="date" name="harvest_date" value="{{ product.harvest_date if product else '' }}" class="form-control rounded-3">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Product Description</label>
+                                <textarea name="description" rows="3" class="form-control rounded-3" placeholder="Describe freshness, farming practices, packaging, and ideal buyers...">{{ product.description if product else '' }}</textarea>
+                            </div>
+
+                            <div class="col-md-8">
+                                <label class="form-label small fw-bold">Upload Product Photo (PNG/JPG/WEBP)</label>
+                                <input type="file" id="productImageInput" name="image" accept="image/png,image/jpeg,image/webp" class="form-control rounded-3">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-center justify-content-center">
+                                <img id="productImagePreview"
+                                     src="{{ url_for('static', filename=product.image_path) if product else '' }}"
+                                     alt="Preview"
+                                     class="rounded-3 border {% if not product %}d-none{% endif %}"
+                                     style="max-height: 90px; object-fit: cover;">
+                            </div>
+
+                            <div class="col-12 d-flex flex-wrap gap-4 pt-2">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="is_organic" id="orgCheck" {% if product and product.is_organic %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="orgCheck">Organic / Chemical-Free Harvest</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="is_available" id="availCheck" {% if not product or product.is_available %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="availCheck">Publish Immediately on Marketplace</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-kd-primary btn-lg mt-4 px-5">
+                            <i class="fa-solid fa-check me-2"></i>{{ 'Save Changes' if product else 'Publish Produce' }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

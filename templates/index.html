@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+{% block title %}Fasal Junction — Farm-to-Consumer Marketplace{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="kd-hero py-5">
+    <div class="container py-lg-3">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 fade-up">
+                <span class="kd-verified-pill mb-3">
+                    <i class="fa-solid fa-award"></i> Direct Farm-to-Consumer AgriTech
+                </span>
+                <h1 class="display-5 fw-bold mb-3" style="color: #0d2b22; line-height: 1.15;">
+                    Fresh From <span class="kd-gradient-text">Indian Farms</span>.<br>
+                    Zero Middlemen. <span style="color: var(--kd-terracotta);">Fair Prices.</span>
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Fasal Junction connects verified farmers directly with households and bulk HoReCa buyers. Farmers earn up to <strong>40% more</strong> while consumers save <strong>20–35%</strong> over traditional mandi retail chains.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="{{ url_for('auth.login_buyer') }}" class="btn btn-kd-primary btn-lg">
+                        <i class="fa-solid fa-basket-shopping me-2"></i>Buyer Login / Shop
+                    </a>
+                    <a href="{{ url_for('auth.login_farmer') }}" class="btn btn-kd-outline btn-lg">
+                        <i class="fa-solid fa-tractor me-2"></i>Farmer Login / Sell
+                    </a>
+                </div>
+
+                <!-- Live Platform Metrics -->
+                <div class="row g-3 pt-2">
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border shadow-sm text-center">
+                            <div class="fs-4 fw-bold text-success">{{ stats.farmers }}+</div>
+                            <small class="text-muted fw-semibold">Partner Farms</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border shadow-sm text-center">
+                            <div class="fs-4 fw-bold text-success">{{ stats.products }}+</div>
+                            <small class="text-muted fw-semibold">Fresh Listings</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border shadow-sm text-center">
+                            <div class="fs-4 fw-bold text-success">₹{{ "{:,.0f}".format(stats.savings) }}</div>
+                            <small class="text-muted fw-semibold">Buyer Savings</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 fade-up">
+                <div class="kd-hero-img-wrap fj-3d-stage" id="fjCropAdStage">
+                    <span class="fj-3d-orb fj-3d-orb-1"></span>
+                    <span class="fj-3d-orb fj-3d-orb-2"></span>
+
+                    <!-- Floating 3D Sparks -->
+                    <span class="fj-3d-spark s1"></span>
+                    <span class="fj-3d-spark s2"></span>
+                    <span class="fj-3d-spark s3"></span>
+                    <span class="fj-3d-spark s4"></span>
+                    <span class="fj-3d-spark s5"></span>
+
+                    <div class="fj-3d-badge-top-left">
+                        <i class="fa-solid fa-arrow-trend-up text-success me-1"></i>
+                        <span><strong>+40%</strong> Farmer Income</span>
+                    </div>
+
+                    <div class="fj-3d-img-frame">
+                        <!-- Video-style Scene Progress Bars -->
+                        <div class="fj-ad-timeline" aria-hidden="true">
+                            <span class="fj-ad-seg active"><i class="fj-ad-fill"></i></span>
+                            <span class="fj-ad-seg"><i class="fj-ad-fill"></i></span>
+                            <span class="fj-ad-seg"><i class="fj-ad-fill"></i></span>
+                            <span class="fj-ad-seg"><i class="fj-ad-fill"></i></span>
+                        </div>
+
+                        <!-- Subtle Video Reel Controls -->
+                        <div class="fj-ad-controls">
+                            <button type="button" id="fjAdToggle" class="fj-ad-btn" title="Pause / Play 3D Crop Ad">
+                                <i class="fa-solid fa-pause"></i>
+                            </button>
+                            <button type="button" id="fjAdNext" class="fj-ad-btn" title="Next Crop Scene">
+                                <i class="fa-solid fa-forward-step"></i>
+                            </button>
+                        </div>
+
+                        <!-- Multi-Scene 3D Crop Ad Slides -->
+                        <div class="fj-ad-scenes">
+                            <div class="fj-ad-slide active"
+                                 data-eyebrow="Fasal Junction • Farm-to-Consumer Ad"
+                                 data-title="98% of Order Value Goes Directly to the Farmer"
+                                 data-cta="2% Fee Only"
+                                 data-href="{{ url_for('main.marketplace') }}">
+                                <img src="{{ url_for('static', filename='images/hero-farm-3d.png') }}" alt="3D Indian Farmer with Fresh Harvest" class="fj-3d-farmer-motion">
+                            </div>
+                            <div class="fj-ad-slide"
+                                 data-eyebrow="Morning Harvest • Nashik, MH"
+                                 data-title="Organic Vine Tomatoes — ₹28/kg (Save 39%)"
+                                 data-cta="Shop Tomatoes"
+                                 data-href="{{ url_for('main.marketplace', category='Vegetables') }}">
+                                <img src="{{ url_for('static', filename='images/prod-tomatoes.png') }}" alt="Fresh Organic Tomatoes" class="fj-3d-farmer-motion">
+                            </div>
+                            <div class="fj-ad-slide"
+                                 data-eyebrow="Single-Origin FPO • Ludhiana, PB"
+                                 data-title="1121 Aged Basmati Rice — ₹78/kg Direct"
+                                 data-cta="Shop Grains"
+                                 data-href="{{ url_for('main.marketplace', category='Grains & Pulses') }}">
+                                <img src="{{ url_for('static', filename='images/cat-grains.png') }}" alt="Aged Basmati Rice & Grains" class="fj-3d-farmer-motion">
+                            </div>
+                            <div class="fj-ad-slide"
+                                 data-eyebrow="Orchard Fresh • Zero Middlemen"
+                                 data-title="Alphonso Mangoes & Spices — Save up to 35%"
+                                 data-cta="Shop Fruits"
+                                 data-href="{{ url_for('main.marketplace', category='Fruits') }}">
+                                <img src="{{ url_for('static', filename='images/cat-fruits.png') }}" alt="Orchard Ripened Fruits" class="fj-3d-farmer-motion">
+                            </div>
+                        </div>
+
+                        <span class="fj-3d-sunbeam"></span>
+                    </div>
+
+                    <div class="kd-floating-pill d-flex justify-content-between align-items-center gap-3">
+                        <div>
+                            <div id="fjAdEyebrow" class="small text-muted fw-semibold">Fasal Junction • Farm-to-Consumer Ad</div>
+                            <div id="fjAdTitle" class="fw-bold text-dark">98% of Order Value Goes Directly to the Farmer</div>
+                        </div>
+                        <a id="fjAdCta" href="{{ url_for('main.marketplace') }}" class="badge bg-success text-decoration-none rounded-pill px-3 py-2 fs-6">2% Fee Only</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Internet Price Ticker -->
+<div class="fj-ticker-bar">
+    <div class="fj-ticker-track">
+        {% for _dup in range(2) %}
+            {% for ip in internet_prices %}
+            <span class="fj-ticker-item">
+                <i class="fa-solid fa-globe text-warning"></i>
+                <strong>{{ ip.commodity }}:</strong>
+                <span class="text-white-50">Internet ₹{{ "{:,.0f}".format(ip.internet_min) }}–₹{{ "{:,.0f}".format(ip.internet_max) }}/{{ ip.unit }}</span>
+                <span class="badge bg-success-subtle text-success">Fasal Junction ₹{{ "{:,.0f}".format(ip.fasal_price) }}/{{ ip.unit }}</span>
+                <span class="badge bg-warning text-dark">Save {{ ip.savings_pct }}%</span>
+            </span>
+            {% endfor %}
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Separate Farmer & Buyer Portals Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-layer-group"></i> Dedicated Sections</span>
+            <h2 class="fw-bold">Separate Portals for Farmers & Buyers</h2>
+            <p class="text-muted mb-0">Dedicated login, registration, and tools tailored separately for growers and buyers.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="kd-card kd-card-hover p-4 p-lg-5 h-100 d-flex flex-column" style="border-left: 5px solid var(--kd-primary);">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="kd-kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-tractor"></i></div>
+                        <div>
+                            <span class="badge bg-success-subtle text-success">FARMER SECTION</span>
+                            <h3 class="fw-bold mb-0">For Farmers & FPOs</h3>
+                        </div>
+                    </div>
+                    <p class="text-muted mb-4">List crops with live photos, set your own farm-gate & bulk prices, inspect buyer details, accept/reject orders, and earn 98% directly.</p>
+                    <div class="mt-auto d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('auth.login_farmer') }}" class="btn btn-kd-primary">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Farmer Login
+                        </a>
+                        <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-kd-outline">
+                            Farmer Registration
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="kd-card kd-card-hover p-4 p-lg-5 h-100 d-flex flex-column" style="border-left: 5px solid var(--kd-terracotta);">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="kd-kpi-icon" style="background: var(--kd-terracotta-soft); color: var(--kd-terracotta);"><i class="fa-solid fa-basket-shopping"></i></div>
+                        <div>
+                            <span class="badge bg-warning-subtle text-dark">BUYER SECTION</span>
+                            <h3 class="fw-bold mb-0">For Consumers & Bulk Buyers</h3>
+                        </div>
+                    </div>
+                    <p class="text-muted mb-4">Browse verified farms, compare internet & mandi rates, unlock automatic HoReCa bulk discounts, and track deliveries step by step.</p>
+                    <div class="mt-auto d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('auth.login_buyer') }}" class="btn btn-kd-secondary">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Buyer Login
+                        </a>
+                        <a href="{{ url_for('auth.register_buyer') }}" class="btn btn-kd-outline">
+                            Buyer Registration
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Category Quick Browse -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-success fw-bold small text-uppercase">Harvest Categories</span>
+                <h2 class="fw-bold mb-0">Shop Direct by Category</h2>
+            </div>
+            <a href="{{ url_for('main.marketplace') }}" class="btn btn-sm btn-kd-outline">View All Produce <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-3">
+            {% set cat_cards = [
+                ('Vegetables', 'images/cat-vegetables.png', 'Fresh daily harvests'),
+                ('Fruits', 'images/cat-fruits.png', 'Orchard-ripened & pure'),
+                ('Grains & Pulses', 'images/cat-grains.png', 'Aged basmati & millets'),
+                ('Spices & Herbs', 'images/prod-spices.png', 'High-curcumin & aromatic'),
+                ('Dairy & Honey', 'images/prod-honey.png', 'Raw forest & farm pure')
+            ] %}
+            {% for cat_name, cat_img, cat_sub in cat_cards %}
+            <div class="col-6 col-md-4 col-lg">
+                <a href="{{ url_for('main.marketplace', category=cat_name) }}" class="text-decoration-none">
+                    <div class="kd-card kd-card-hover h-100 overflow-hidden">
+                        <img src="{{ url_for('static', filename=cat_img) }}" alt="{{ cat_name }}" class="w-100" style="height: 135px; object-fit: cover;">
+                        <div class="p-3 text-center">
+                            <h6 class="fw-bold text-dark mb-1">{{ cat_name }}</h6>
+                            <small class="text-muted">{{ cat_sub }}</small>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Produce -->
+<section class="py-4 bg-white border-top border-bottom">
+    <div class="container py-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+            <div>
+                <span class="text-success fw-bold small text-uppercase">Direct Farm Harvests</span>
+                <h2 class="fw-bold mb-0">Featured Fresh Produce</h2>
+            </div>
+            <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-primary">
+                Browse Full Catalog <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% for p in featured_products %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="kd-card kd-card-hover h-100 d-flex flex-column">
+                    <div class="kd-img-container">
+                        <a href="{{ url_for('main.product_detail', product_id=p.id) }}">
+                            <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="kd-product-img">
+                        </a>
+                        {% if p.is_organic %}
+                        <span class="kd-badge-organic position-absolute top-0 start-0 m-2">
+                            <i class="fa-solid fa-leaf me-1"></i>Organic
+                        </span>
+                        {% endif %}
+                        <span class="kd-badge-savings position-absolute top-0 end-0 m-2 shadow-sm">
+                            Save {{ p.savings_pct }}%
+                        </span>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-success fw-bold">{{ p.category }}</small>
+                            {% if p.farmer.is_verified %}
+                            <small class="text-primary fw-semibold" title="Verified by Fasal Junction Admin"><i class="fa-solid fa-circle-check me-1"></i>Verified</small>
+                            {% endif %}
+                        </div>
+                        <h6 class="fw-bold mb-1">
+                            <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="text-dark text-decoration-none">{{ p.name }}</a>
+                        </h6>
+                        <small class="text-muted mb-2">
+                            <i class="fa-solid fa-location-dot text-success me-1"></i>{{ p.location }}
+                        </small>
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fs-5 fw-bold text-success">₹{{ "{:,.0f}".format(p.price) }}</span>
+                                <small class="text-muted">/{{ p.unit }}</small>
+                                <div><small class="text-decoration-line-through text-muted">Mandi: ₹{{ "{:,.0f}".format(p.benchmark_price) }}</small></div>
+                            </div>
+                            <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="btn btn-sm btn-kd-outline rounded-3">View</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Price Transparency & Middleman Elimination Chart -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-5">
+                <span class="text-success fw-bold small text-uppercase">The Problem We Solve</span>
+                <h2 class="fw-bold mb-3">Why Direct Farm-to-Consumer Matters</h2>
+                <p class="text-secondary mb-4">
+                    In traditional supply chains, produce passes through village aggregators, APMC commission agents, wholesalers, and retailers — inflating consumer prices by <strong>30–50%</strong> while shrinking farmer margins.
+                </p>
+                <div class="d-grid gap-3">
+                    <div class="kd-card p-3 d-flex align-items-center gap-3">
+                        <div class="kd-kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Higher Farmer Income</h6>
+                            <small class="text-muted">Farmers set their own transparent price and retain 98% of every order.</small>
+                        </div>
+                    </div>
+                    <div class="kd-card p-3 d-flex align-items-center gap-3">
+                        <div class="kd-kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-0">Retail & Bulk HoReCa Support</h6>
+                            <small class="text-muted">Automatic bulk tier discounts for restaurants, hostels, and cooperatives.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="kd-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-chart-column text-success me-2"></i>Fasal Junction vs Traditional Mandi Price (₹)</h5>
+                        <a href="{{ url_for('main.price_transparency') }}" class="small fw-bold text-success text-decoration-none">Full Report →</a>
+                    </div>
+                    <canvas id="homePriceChart" height="170"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Internet Market Prices vs Fasal Junction -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <span class="kd-verified-pill mb-2"><i class="fa-solid fa-globe"></i> Live Internet Market Rates (India 2026)</span>
+                <h2 class="fw-bold mb-1">Internet / Online Grocery Prices vs Fasal Junction</h2>
+                <p class="text-muted mb-0">Compare what crops currently cost across Indian online grocery apps & retail portals vs direct farm-gate rates.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <small id="internetUpdatedAt" class="text-muted"></small>
+                <button type="button" id="refreshInternetPricesBtn" class="btn btn-sm btn-kd-outline">
+                    <i class="fa-solid fa-rotate me-1"></i>Refresh Internet Rates
+                </button>
+            </div>
+        </div>
+
+        <div class="kd-card p-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Crop / Commodity</th>
+                            <th>Fasal Junction (Direct Farm)</th>
+                            <th>Current Internet Price Range</th>
+                            <th>Online Grocery Avg</th>
+                            <th>You Save vs Internet</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="internetPriceBody">
+                        {% for ip in internet_prices %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ ip.commodity }}</div>
+                                <small class="text-muted">{{ ip.sources }}</small>
+                            </td>
+                            <td>
+                                <span class="fs-5 fw-bold text-success">₹{{ "{:,.0f}".format(ip.fasal_price) }}</span>
+                                <small class="text-muted">/{{ ip.unit }}</small>
+                            </td>
+                            <td class="text-dark fw-semibold">₹{{ "{:,.0f}".format(ip.internet_min) }} – ₹{{ "{:,.0f}".format(ip.internet_max) }}/{{ ip.unit }}</td>
+                            <td class="text-muted text-decoration-line-through">₹{{ "{:,.0f}".format(ip.internet_avg) }}/{{ ip.unit }}</td>
+                            <td><span class="kd-badge-savings">Save {{ ip.savings_pct }}% (₹{{ "{:,.0f}".format(ip.rupees_saved) }})</span></td>
+                            <td class="text-end">
+                                {% if ip.product_id %}
+                                <a href="{{ url_for('main.product_detail', product_id=ip.product_id) }}" class="btn btn-sm btn-kd-primary">Buy Direct</a>
+                                {% else %}
+                                <a href="{{ url_for('main.marketplace', category=ip.category) }}" class="btn btn-sm btn-kd-outline">Browse</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const ctx = document.getElementById("homePriceChart");
+    if (!ctx) return;
+    const labels = {{ internet_prices | map(attribute='commodity') | list | tojson }};
+    const farmPrices = {{ internet_prices | map(attribute='fasal_price') | list | tojson }};
+    const mandiPrices = {{ internet_prices | map(attribute='mandi_avg') | list | tojson }};
+    const internetPrices = {{ internet_prices | map(attribute='internet_avg') | list | tojson }};
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "Fasal Junction Farm Price (₹)",
+                    data: farmPrices,
+                    backgroundColor: "#0f4c3a",
+                    borderRadius: 8
+                },
+                {
+                    label: "Traditional Mandi (₹)",
+                    data: mandiPrices,
+                    backgroundColor: "rgba(16, 185, 129, 0.35)",
+                    borderColor: "#10b981",
+                    borderWidth: 1,
+                    borderRadius: 8
+                },
+                {
+                    label: "Internet / Online Grocery Avg (₹)",
+                    data: internetPrices,
+                    backgroundColor: "rgba(224, 122, 95, 0.72)",
+                    borderColor: "#e07a5f",
+                    borderWidth: 1,
+                    borderRadius: 8
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: "bottom" } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    const refreshBtn = document.getElementById("refreshInternetPricesBtn");
+    const updatedEl = document.getElementById("internetUpdatedAt");
+    const tbody = document.getElementById("internetPriceBody");
+    if (refreshBtn && tbody) {
+        refreshBtn.addEventListener("click", async () => {
+            refreshBtn.disabled = true;
+            try {
+                const res = await fetch("{{ url_for('main.api_internet_prices') }}");
+                const payload = await res.json();
+                if (updatedEl) updatedEl.textContent = `Live snapshot: ${payload.updated_at}`;
+                tbody.innerHTML = payload.items.map((ip) => `
+                    <tr>
+                        <td><div class="fw-bold">${ip.commodity}</div><small class="text-muted">${ip.sources}</small></td>
+                        <td><span class="fs-5 fw-bold text-success">₹${Math.round(ip.fasal_price)}</span> <small class="text-muted">/${ip.unit}</small></td>
+                        <td class="text-dark fw-semibold">₹${Math.round(ip.internet_min)} – ₹${Math.round(ip.internet_max)}/${ip.unit}</td>
+                        <td class="text-muted text-decoration-line-through">₹${Math.round(ip.internet_avg)}/${ip.unit}</td>
+                        <td><span class="kd-badge-savings">Save ${ip.savings_pct}% (₹${Math.round(ip.rupees_saved)})</span></td>
+                        <td class="text-end"><a href="${ip.product_id ? '/product/' + ip.product_id : '/marketplace'}" class="btn btn-sm btn-kd-primary">Buy Direct</a></td>
+                    </tr>
+                `).join("");
+            } finally {
+                refreshBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

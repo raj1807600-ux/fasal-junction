@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Buyer Registration — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="kd-card p-4 p-md-5">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <div>
+                            <span class="badge bg-warning-subtle text-dark mb-2">CONSUMER & BULK BUYER SECTION</span>
+                            <h2 class="fw-bold mb-1"><i class="fa-solid fa-basket-shopping me-2" style="color: var(--kd-terracotta);"></i>Buyer Registration</h2>
+                            <p class="text-muted small mb-0">Order fresh produce directly from farmers at transparent prices.</p>
+                        </div>
+                        <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-sm btn-light border">Switch to Farmer Registration →</a>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.register_buyer') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Full Name / Business Name *</label>
+                                <input type="text" name="full_name" class="form-control rounded-3" required placeholder="e.g. Ananya Deshmukh">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Buyer Category *</label>
+                                <select name="buyer_type" class="form-select rounded-3">
+                                    <option value="consumer">Household Consumer (Retail)</option>
+                                    <option value="bulk">Bulk Buyer (HoReCa / Wholesaler / Hostel)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Email Address *</label>
+                                <input type="email" name="email" class="form-control rounded-3" required placeholder="ananya@example.com">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Phone Number *</label>
+                                <input type="text" name="phone" class="form-control rounded-3" required placeholder="+91 98XXXXXXXX">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">City / District *</label>
+                                <input type="text" name="location" class="form-control rounded-3" required placeholder="e.g. Pune, Maharashtra">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">State</label>
+                                <input type="text" name="state" class="form-control rounded-3" placeholder="e.g. Maharashtra">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Delivery Address *</label>
+                                <input type="text" name="address" class="form-control rounded-3" required placeholder="Full street address & landmark for farm deliveries">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Password (min 6 chars) *</label>
+                                <input type="password" name="password" class="form-control rounded-3" minlength="6" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Confirm Password *</label>
+                                <input type="password" name="confirm_password" class="form-control rounded-3" minlength="6" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-kd-secondary btn-lg w-100 mt-4">
+                            Create Buyer Account
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-3 small text-muted">
+                        Already have a Buyer account? <a href="{{ url_for('auth.login_buyer') }}" class="text-success fw-bold text-decoration-none">Buyer Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

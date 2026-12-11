@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Track Order — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-truck-fast"></i> Live Farm-to-Door Tracking</span>
+            <h1 class="fw-bold">Track Your Farm Order</h1>
+            <p class="text-muted mx-auto" style="max-width: 620px;">
+                Enter your Order Number below to view real-time harvest dispatch status and farm-to-destination route.
+            </p>
+        </div>
+
+        <!-- Search Box -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-7">
+                <div class="kd-card p-4">
+                    <form method="GET" action="{{ url_for('main.track_order') }}" class="d-flex flex-wrap gap-2">
+                        <input type="text"
+                               name="order_number"
+                               value="{{ order_number }}"
+                               class="form-control form-control-lg rounded-3 flex-grow-1"
+                               placeholder="Enter Order Number (e.g. KD-2026-1003-D5E6)"
+                               required>
+                        <button type="submit" class="btn btn-kd-primary btn-lg px-4">
+                            <i class="fa-solid fa-magnifying-glass-location me-1"></i>Track
+                        </button>
+                    </form>
+
+                    {% if sample_orders %}
+                    <div class="mt-3 d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="text-muted fw-semibold">Quick Try:</span>
+                        {% for so in sample_orders %}
+                        <a href="{{ url_for('main.track_order', order_number=so.order_number) }}"
+                           class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none px-3 py-2">
+                            {{ so.order_number }} ({{ so.status }})
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if not_found %}
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="alert alert-warning rounded-4 shadow-sm text-center p-4">
+                    <i class="fa-solid fa-circle-exclamation fa-2x mb-2 text-warning"></i>
+                    <h5 class="fw-bold">Order "{{ order_number }}" Not Found</h5>
+                    <p class="small mb-0">Please check your Order Number or click one of the sample order IDs above to preview live tracking.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if tracked_order %}
+        {% set steps = ['Pending', 'Accepted', 'Packed', 'Dispatched', 'Delivered'] %}
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-10">
+                <div class="kd-card p-4 p-md-5">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+                        <div>
+                            <small class="text-muted text-uppercase fw-bold">Order Number</small>
+                            <h3 class="fw-bold mb-0">{{ tracked_order.order_number }}</h3>
+                            <small class="text-muted">Placed on {{ tracked_order.created_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                        </div>
+                        <div class="text-md-end">
+                            <span class="badge {% if tracked_order.status == 'Delivered' %}bg-success{% elif tracked_order.status in ('Rejected', 'Cancelled') %}bg-danger{% elif tracked_order.status == 'Pending' %}bg-warning text-dark{% else %}bg-primary{% endif %} fs-6 px-3 py-2">
+                                {{ tracked_order.status }}
+                            </span>
+                            <div class="small text-success fw-semibold mt-1">
+                                Saved ₹{{ "{:,.2f}".format(tracked_order.estimated_savings) }} vs Mandi
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if tracked_order.status in steps %}
+                    {% set cur_idx = steps.index(tracked_order.status) %}
+                    <div class="kd-stepper mb-4">
+                        {% for st in steps %}
+                        {% set idx = loop.index0 %}
+                        <div class="kd-step {% if idx < cur_idx %}done{% elif idx == cur_idx %}current{% endif %}">
+                            <div class="kd-step-dot">
+                                {% if idx < cur_idx %}<i class="fa-solid fa-check"></i>{% else %}{{ loop.index }}{% endif %}
+                            </div>
+                            <small class="d-block fw-semibold">{{ st }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-danger rounded-3 mb-4">
+                        Current Status: <strong>{{ tracked_order.status }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-4 mt-2">
+                        <div class="col-md-5">
+                            <div class="p-3 rounded-4 border bg-light h-100">
+                                <h6 class="fw-bold mb-3"><i class="fa-solid fa-box-open text-success me-2"></i>Shipment Details</h6>
+                                <div class="small mb-2">
+                                    <span class="text-muted d-block">Origin Farm</span>
+                                    <strong>{{ tracked_order.farmer.display_farm }}</strong> ({{ tracked_order.farmer.location }})
+                                </div>
+                                <div class="small mb-3">
+                                    <span class="text-muted d-block">Destination Hub</span>
+                                    <strong>{{ tracked_order.buyer.location or "Verified Delivery City" }}</strong>
+                                </div>
+                                <hr>
+                                <h6 class="fw-bold small text-uppercase text-muted mb-2">Produce Items</h6>
+                                <ul class="list-unstyled small mb-0 d-grid gap-1">
+                                    {% for item in tracked_order.items %}
+                                    <li class="d-flex justify-content-between">
+                                        <span>{{ item.product_name }} (<strong>{{ item.quantity|int }} {{ item.unit }}</strong>)</span>
+                                        <span class="fw-bold">₹{{ "{:,.2f}".format(item.subtotal) }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="col-md-7">
+                            <div class="p-3 rounded-4 border bg-light h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0"><i class="fa-solid fa-route text-success me-2"></i>Farm-to-Buyer Route</h6>
+                                    <span class="badge bg-success-subtle text-success">Direct Supply</span>
+                                </div>
+                                <div id="trackRouteMap" class="kd-map-sm"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if tracked_order %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const farmLat = {{ tracked_order.farmer.latitude or 20.5937 }};
+    const farmLng = {{ tracked_order.farmer.longitude or 78.9629 }};
+    const buyerLat = {{ tracked_order.buyer.latitude or 21.1458 }};
+    const buyerLng = {{ tracked_order.buyer.longitude or 79.0882 }};
+
+    const map = L.map("trackRouteMap");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const farmMarker = L.marker([farmLat, farmLng]).addTo(map)
+        .bindPopup("<strong>Origin Farm:</strong><br>{{ tracked_order.farmer.display_farm }}<br>{{ tracked_order.farmer.location }}")
+        .openPopup();
+    const buyerMarker = L.marker([buyerLat, buyerLng]).addTo(map)
+        .bindPopup("<strong>Destination:</strong><br>{{ tracked_order.buyer.location or 'Delivery City' }}");
+
+    const routeLine = L.polyline([[farmLat, farmLng], [buyerLat, buyerLng]], {
+        color: "#0f4c3a",
+        weight: 4,
+        dashArray: "8, 8"
+    }).addTo(map);
+
+    map.fitBounds(routeLine.getBounds().pad(0.25));
+});
+</script>
+{% endif %}
+{% endblock %}

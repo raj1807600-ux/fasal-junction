@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Profile Settings — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="kd-card p-4 p-md-5">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h3 class="fw-bold mb-1">Account & Profile Settings</h3>
+                            <span class="badge bg-success-subtle text-success text-uppercase">{{ user.role }}</span>
+                            {% if user.role == 'farmer' %}
+                                {% if user.is_verified %}
+                                <span class="kd-verified-pill ms-1"><i class="fa-solid fa-circle-check"></i>Verified Farm</span>
+                                {% else %}
+                                <span class="badge bg-warning-subtle text-warning ms-1">Pending Admin Verification</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('auth.profile') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Full Name</label>
+                                <input type="text" name="full_name" value="{{ user.full_name }}" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Email (Read-only)</label>
+                                <input type="email" value="{{ user.email }}" class="form-control rounded-3 bg-light" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Phone Number</label>
+                                <input type="text" name="phone" value="{{ user.phone }}" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">City / District</label>
+                                <input type="text" name="location" value="{{ user.location }}" class="form-control rounded-3">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">State</label>
+                                <input type="text" name="state" value="{{ user.state }}" class="form-control rounded-3">
+                            </div>
+
+                            {% if user.role == 'farmer' %}
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Farm / FPO Name</label>
+                                <input type="text" name="farm_name" value="{{ user.farm_name }}" class="form-control rounded-3">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Farm Size (Acres)</label>
+                                <input type="number" step="0.1" name="farm_size_acres" value="{{ user.farm_size_acres or '' }}" class="form-control rounded-3">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Latitude</label>
+                                <input type="text" name="latitude" value="{{ user.latitude or '' }}" class="form-control rounded-3">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Longitude</label>
+                                <input type="text" name="longitude" value="{{ user.longitude or '' }}" class="form-control rounded-3">
+                            </div>
+                            {% elif user.role == 'buyer' %}
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Buyer Type</label>
+                                <select name="buyer_type" class="form-select rounded-3">
+                                    <option value="consumer" {% if user.buyer_type == 'consumer' %}selected{% endif %}>Household Consumer</option>
+                                    <option value="bulk" {% if user.buyer_type == 'bulk' %}selected{% endif %}>Bulk Buyer (HoReCa / Business)</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Default Delivery Address</label>
+                                <input type="text" name="address" value="{{ user.address }}" class="form-control rounded-3">
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <button type="submit" class="btn btn-kd-primary mt-4 px-4">Save Changes</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

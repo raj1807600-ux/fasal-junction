@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Marketplace — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4 bg-white border-bottom">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-6">
+                <h2 class="fw-bold mb-1">Direct Farm Marketplace</h2>
+                <p class="text-muted mb-0">Search fresh produce directly from verified Indian farms with transparent pricing.</p>
+            </div>
+            <div class="col-lg-6">
+                <form method="GET" action="{{ url_for('main.marketplace') }}" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-lg rounded-3" placeholder="Search tomatoes, basmati rice, turmeric, farm name...">
+                    <button type="submit" class="btn btn-kd-primary px-4"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Filter Sidebar -->
+            <div class="col-lg-3">
+                <div class="kd-card p-4 sticky-top" style="top: 86px;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fa-solid fa-sliders text-success me-2"></i>Filters</h5>
+                        <a href="{{ url_for('main.marketplace') }}" class="small text-muted text-decoration-none">Reset</a>
+                    </div>
+                    <form method="GET" action="{{ url_for('main.marketplace') }}" class="d-grid gap-3">
+                        {% if filters.q %}
+                        <input type="hidden" name="q" value="{{ filters.q }}">
+                        {% endif %}
+
+                        <div>
+                            <label class="form-label small fw-bold">Category</label>
+                            <select name="category" class="form-select rounded-3">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold">Farm Location / State</label>
+                            <input type="text" name="location" list="locationSuggestions" value="{{ filters.location }}" class="form-control rounded-3" placeholder="e.g. Nashik, Punjab">
+                            <datalist id="locationSuggestions">
+                                {% for loc in locations %}
+                                <option value="{{ loc }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Min ₹</label>
+                                <input type="number" step="1" name="min_price" value="{{ filters.min_price }}" class="form-control rounded-3" placeholder="0">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Max ₹</label>
+                                <input type="number" step="1" name="max_price" value="{{ filters.max_price }}" class="form-control rounded-3" placeholder="2000">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold">Sort By</label>
+                            <select name="sort" class="form-select rounded-3">
+                                <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest Harvests</option>
+                                <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                                <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                                <option value="savings" {% if filters.sort == 'savings' %}selected{% endif %}>Highest Savings vs Mandi</option>
+                            </select>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="organic" value="1" id="organicSwitch" {% if filters.organic %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="organicSwitch">Organic Certified Only</label>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="bulk" value="1" id="bulkSwitch" {% if filters.bulk %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="bulkSwitch">Bulk Discount Available</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-kd-primary w-100 mt-1">Apply Filters</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small fw-semibold">Showing <strong>{{ products|length }}</strong> direct farm listings</span>
+                    <a href="{{ url_for('main.farms_map') }}" class="btn btn-sm btn-light border rounded-3">
+                        <i class="fa-solid fa-map-pin text-success me-1"></i>View on Map
+                    </a>
+                </div>
+
+                {% if products %}
+                <div class="row g-4">
+                    {% for p in products %}
+                    <div class="col-sm-6 col-xl-4">
+                        <div class="kd-card kd-card-hover h-100 d-flex flex-column">
+                            <div class="kd-img-container">
+                                <a href="{{ url_for('main.product_detail', product_id=p.id) }}">
+                                    <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="kd-product-img">
+                                </a>
+                                {% if p.is_organic %}
+                                <span class="kd-badge-organic position-absolute top-0 start-0 m-2"><i class="fa-solid fa-leaf me-1"></i>Organic</span>
+                                {% endif %}
+                                <span class="kd-badge-savings position-absolute top-0 end-0 m-2 shadow-sm">Save {{ p.savings_pct }}%</span>
+                            </div>
+
+                            <div class="p-3 d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-success">{{ p.category }}</span>
+                                    <span class="badge bg-light text-dark border">{{ p.quality_grade }}</span>
+                                </div>
+                                <h6 class="fw-bold mb-1">
+                                    <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="text-dark text-decoration-none">{{ p.name }}</a>
+                                </h6>
+                                <small class="text-muted mb-1">
+                                    <i class="fa-solid fa-tractor me-1 text-success"></i>{{ p.farmer.display_farm }}
+                                    {% if p.farmer.is_verified %}<i class="fa-solid fa-circle-check text-primary ms-1" title="Verified Farmer"></i>{% endif %}
+                                </small>
+                                <small class="text-muted mb-2">
+                                    <i class="fa-solid fa-location-dot me-1 text-success"></i>{{ p.location }} • Stock: <strong>{{ p.quantity|int }} {{ p.unit }}</strong>
+                                </small>
+
+                                {% if p.bulk_price and p.min_bulk_qty %}
+                                <div class="alert alert-success py-1 px-2 small mb-2 rounded-3">
+                                    <i class="fa-solid fa-boxes-packing me-1"></i>Bulk ({{ p.min_bulk_qty|int }}+ {{ p.unit }}): <strong>₹{{ "{:,.0f}".format(p.bulk_price) }}/{{ p.unit }}</strong>
+                                </div>
+                                {% endif %}
+
+                                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <span class="fs-5 fw-bold text-success">₹{{ "{:,.0f}".format(p.price) }}</span>
+                                        <small class="text-muted">/{{ p.unit }}</small>
+                                        <div><small class="text-decoration-line-through text-muted">₹{{ "{:,.0f}".format(p.benchmark_price) }}</small></div>
+                                    </div>
+
+                                    {% if active_user and active_user.role == 'buyer' %}
+                                    <form method="POST" action="{{ url_for('buyer.add_to_cart', product_id=p.id) }}" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="quantity" value="1">
+                                        <button type="submit" class="btn btn-sm btn-kd-primary"><i class="fa-solid fa-cart-plus me-1"></i>Add</button>
+                                    </form>
+                                    {% else %}
+                                    <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="btn btn-sm btn-kd-outline">Details</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="kd-card p-5 text-center">
+                    <i class="fa-solid fa-seedling fa-3x text-success mb-3 opacity-50"></i>
+                    <h4 class="fw-bold">No matching produce found</h4>
+                    <p class="text-muted">Try adjusting your price range, location, or category filters.</p>
+                    <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-primary">Clear All Filters</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

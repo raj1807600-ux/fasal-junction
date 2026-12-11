@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Admin Control Center — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1"><i class="fa-solid fa-shield-halved text-success me-2"></i>Fasal Junction Admin Control Center</h2>
+                <p class="text-muted mb-0">Platform governance, farmer verification, GMV analytics, and mandi price transparency.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('admin.users', role='farmer') }}" class="btn btn-kd-outline">Verify Farmers ({{ metrics.pending_farmers }})</a>
+                <a href="{{ url_for('admin.benchmarks') }}" class="btn btn-kd-primary">Manage Benchmarks</a>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <small class="text-muted fw-bold">Platform GMV</small>
+                    <h3 class="fw-bold text-dark mt-1 mb-0">₹{{ "{:,.2f}".format(metrics.gmv) }}</h3>
+                    <small class="text-muted">{{ metrics.orders }} total orders</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <small class="text-muted fw-bold">Direct Farmer Payouts</small>
+                    <h3 class="fw-bold text-success mt-1 mb-0">₹{{ "{:,.2f}".format(metrics.farmer_payouts) }}</h3>
+                    <small class="text-success">98% passed directly to growers</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <small class="text-muted fw-bold">Buyer Savings Delivered</small>
+                    <h3 class="fw-bold text-primary mt-1 mb-0">₹{{ "{:,.2f}".format(metrics.consumer_savings) }}</h3>
+                    <small class="text-muted">Middleman markup eliminated</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <small class="text-muted fw-bold">Verified Farms / Total</small>
+                    <h3 class="fw-bold mt-1 mb-0">{{ metrics.verified_farmers }} / {{ metrics.farmers }}</h3>
+                    <small class="text-warning fw-semibold">{{ metrics.pending_farmers }} awaiting verification</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3">14-Day Platform GMV (₹)</h5>
+                    <canvas id="adminGmvChart" height="140"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3">Listings by Category</h5>
+                    <canvas id="adminCatChart" height="200"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-3">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3">Orders by Status</h5>
+                    <canvas id="adminStatusChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Farmer Verification + Farm Network Map -->
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="kd-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Pending Farmer Verifications</h5>
+                        <a href="{{ url_for('admin.users', role='farmer') }}" class="small text-success fw-bold text-decoration-none">View All</a>
+                    </div>
+                    {% if unverified_list %}
+                    <div class="d-grid gap-3">
+                        {% for uf in unverified_list %}
+                        <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-bold">{{ uf.display_farm }}</div>
+                                <small class="text-muted">{{ uf.full_name }} • {{ uf.location }}</small>
+                            </div>
+                            <form method="POST" action="{{ url_for('admin.toggle_verify', user_id=uf.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-success">Verify Now</button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success small mb-0">All registered farmers are verified!</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3">National Farmer Supply Network</h5>
+                    <div id="adminSupplyMap" class="kd-map-sm"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const res = await fetch("{{ url_for('admin.analytics_data') }}");
+    const data = await res.json();
+
+    new Chart(document.getElementById("adminGmvChart"), {
+        type: "bar",
+        data: {
+            labels: data.daily_labels,
+            datasets: [{
+                label: "Daily GMV (₹)",
+                data: data.daily_gmv,
+                backgroundColor: "#0f4c3a",
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById("adminCatChart"), {
+        type: "doughnut",
+        data: {
+            labels: data.category_labels,
+            datasets: [{
+                data: data.category_counts,
+                backgroundColor: ["#0f4c3a", "#10b981", "#e07a5f", "#f59e0b", "#0ea5e9", "#64748b"]
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+    });
+
+    new Chart(document.getElementById("adminStatusChart"), {
+        type: "pie",
+        data: {
+            labels: data.status_labels,
+            datasets: [{
+                data: data.status_values,
+                backgroundColor: ["#10b981", "#0f4c3a", "#e07a5f", "#f59e0b", "#ef4444", "#64748b"]
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+    });
+
+    // Admin Leaflet Map
+    const farms = {{ farms_map | tojson }};
+    const map = L.map("adminSupplyMap").setView([21.1458, 79.0882], 4);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+    farms.forEach((f) => {
+        if (f.lat && f.lng) {
+            L.marker([f.lat, f.lng]).addTo(map).bindPopup(`<strong>${f.farm_name}</strong><br>${f.location}`);
+        }
+    });
+});
+</script>
+{% endblock %}

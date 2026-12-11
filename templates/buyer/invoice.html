@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ order.order_number }} — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="kd-card p-4 p-md-5 mx-auto" style="max-width: 820px;">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4 pb-3 border-bottom">
+                <div>
+                    <h3 class="fw-bold text-success mb-1">Fasal Junction — Direct Trade Invoice</h3>
+                    <div class="small text-muted">Order Number: <strong>{{ order.order_number }}</strong></div>
+                    <div class="small text-muted">Date: {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success fs-6 mb-2">{{ order.status }}</span>
+                    <div>
+                        <button onclick="window.print()" class="btn btn-sm btn-kd-outline d-print-none">
+                            <i class="fa-solid fa-print me-1"></i>Print Receipt
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4 small">
+                <div class="col-6">
+                    <h6 class="fw-bold text-uppercase text-muted">Seller (Farmer)</h6>
+                    <div class="fw-bold">{{ order.farmer.display_farm }}</div>
+                    <div>{{ order.farmer.full_name }}</div>
+                    <div>{{ order.farmer.location }}</div>
+                    <div>{{ order.farmer.phone }}</div>
+                </div>
+                <div class="col-6 text-end">
+                    <h6 class="fw-bold text-uppercase text-muted">Buyer</h6>
+                    <div class="fw-bold">{{ order.buyer.full_name }}</div>
+                    <div>{{ order.delivery_address }}</div>
+                    <div>{{ order.delivery_phone }}</div>
+                    <div>{{ order.payment_method }} ({{ order.payment_status }})</div>
+                </div>
+            </div>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Produce</th>
+                            <th>Qty</th>
+                            <th>Farm Rate</th>
+                            <th>Mandi Benchmark</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.product_name }}</td>
+                            <td>{{ item.quantity|int }} {{ item.unit }}</td>
+                            <td>₹{{ "{:,.2f}".format(item.unit_price) }}</td>
+                            <td class="text-muted">₹{{ "{:,.2f}".format(item.market_unit_price) }}</td>
+                            <td class="text-end fw-bold">₹{{ "{:,.2f}".format(item.subtotal) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end">
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded-3 border small d-grid gap-1">
+                        <div class="d-flex justify-content-between">
+                            <span>Direct Farmer Payout (98%):</span>
+                            <strong>₹{{ "{:,.2f}".format(order.farmer_earnings) }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Fasal Junction Platform Upkeep (2%):</span>
+                            <span>₹{{ "{:,.2f}".format(order.platform_fee) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-success fw-bold">
+                            <span>Buyer Savings vs Traditional Mandi:</span>
+                            <span>₹{{ "{:,.2f}".format(order.estimated_savings) }}</span>
+                        </div>
+                        <hr class="my-1">
+                        <div class="d-flex justify-content-between fs-5 fw-bold text-dark">
+                            <span>Total Paid:</span>
+                            <span>₹{{ "{:,.2f}".format(order.total_amount) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

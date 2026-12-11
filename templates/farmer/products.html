@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Farm Produce — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">My Agricultural Produce</h2>
+                <p class="text-muted mb-0">Add, edit, price, and manage live stock availability on the marketplace.</p>
+            </div>
+            <a href="{{ url_for('farmer.add_product') }}" class="btn btn-kd-primary">
+                <i class="fa-solid fa-plus me-1"></i>Add New Product
+            </a>
+        </div>
+
+        {% if products %}
+        <div class="row g-4">
+            {% for p in products %}
+            <div class="col-md-6 col-lg-4">
+                <div class="kd-card h-100 d-flex flex-column overflow-hidden">
+                    <div class="position-relative">
+                        <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="w-100" style="height: 200px; object-fit: cover;">
+                        <span class="badge position-absolute top-0 end-0 m-2 {% if p.is_available and p.quantity > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                            {% if p.is_available and p.quantity > 0 %}Active{% else %}Hidden / Out{% endif %}
+                        </span>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <small class="text-success fw-bold">{{ p.category }} • {{ p.quality_grade }}</small>
+                        <h5 class="fw-bold mb-1">{{ p.name }}</h5>
+                        <div class="small text-muted mb-2">
+                            Stock: <strong>{{ p.quantity|int }} {{ p.unit }}</strong> • {{ p.location }}
+                        </div>
+                        <div class="d-flex align-items-baseline gap-2 mb-3">
+                            <span class="fs-5 fw-bold text-success">₹{{ "{:,.2f}".format(p.price) }}/{{ p.unit }}</span>
+                            <small class="text-muted text-decoration-line-through">Mandi: ₹{{ "{:,.0f}".format(p.benchmark_price) }}</small>
+                        </div>
+
+                        <div class="mt-auto d-flex flex-wrap gap-2 pt-2 border-top">
+                            <a href="{{ url_for('farmer.edit_product', product_id=p.id) }}" class="btn btn-sm btn-kd-outline flex-fill">
+                                <i class="fa-solid fa-pen me-1"></i>Edit
+                            </a>
+                            <form method="POST" action="{{ url_for('farmer.toggle_product', product_id=p.id) }}" class="flex-fill">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-light border w-100">
+                                    {% if p.is_available %}Hide{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('farmer.delete_product', product_id=p.id) }}" onsubmit="return confirm('Delete this product listing?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="kd-card p-5 text-center">
+            <i class="fa-solid fa-wheat-awn fa-3x text-success mb-3 opacity-50"></i>
+            <h4 class="fw-bold">No products listed yet</h4>
+            <p class="text-muted">Upload your first harvest and reach buyers across India directly.</p>
+            <a href="{{ url_for('farmer.add_product') }}" class="btn btn-kd-primary">Add First Product</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

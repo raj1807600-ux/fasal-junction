@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Mandi Benchmarks — Admin{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="mb-4">
+            <h2 class="fw-bold mb-1">Mandi vs Farm-Gate Price Benchmarks</h2>
+            <p class="text-muted mb-0">Manage reference commodity prices displayed across the Price Transparency Hub.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="kd-card p-4">
+                    <h5 class="fw-bold mb-3">Add Commodity Benchmark</h5>
+                    <form method="POST" action="{{ url_for('admin.benchmarks') }}" class="d-grid gap-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label class="form-label small fw-bold">Commodity Name *</label>
+                            <input type="text" name="commodity_name" class="form-control rounded-3" required placeholder="e.g. Organic Alphonso">
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-7">
+                                <label class="form-label small fw-bold">Category</label>
+                                <select name="category" class="form-select rounded-3">
+                                    {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-bold">Unit</label>
+                                <select name="unit" class="form-select rounded-3">
+                                    {% for u in units %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Farm-Gate Direct Avg (₹) *</label>
+                            <input type="number" step="0.01" name="farm_gate_avg_price" class="form-control rounded-3" required>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Traditional Mandi Avg (₹) *</label>
+                            <input type="number" step="0.01" name="mandi_avg_price" class="form-control rounded-3" required>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Region</label>
+                            <input type="text" name="region" value="All India" class="form-control rounded-3">
+                        </div>
+                        <button type="submit" class="btn btn-kd-primary">Add Benchmark</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="kd-card p-4">
+                    <h5 class="fw-bold mb-3">Active Benchmarks ({{ benchmarks|length }})</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Commodity</th>
+                                    <th>Region</th>
+                                    <th>Farm-Gate</th>
+                                    <th>Mandi Avg</th>
+                                    <th>Markup</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in benchmarks %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ b.commodity_name }}</div>
+                                        <small class="text-muted">{{ b.category }}</small>
+                                    </td>
+                                    <td>{{ b.region }}</td>
+                                    <td class="text-success fw-bold">₹{{ "{:,.2f}".format(b.farm_gate_avg_price) }}/{{ b.unit }}</td>
+                                    <td class="text-muted">₹{{ "{:,.2f}".format(b.mandi_avg_price) }}/{{ b.unit }}</td>
+                                    <td><span class="badge bg-success-subtle text-success">{{ b.middleman_margin_pct }}%</span></td>
+                                    <td class="text-end">
+                                        <form method="POST" action="{{ url_for('admin.delete_benchmark', bid=b.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

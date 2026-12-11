@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h2 class="fw-bold mb-0">{{ farmer.display_farm }}</h2>
+                    {% if farmer.is_verified %}
+                    <span class="kd-verified-pill"><i class="fa-solid fa-circle-check"></i>Verified</span>
+                    {% else %}
+                    <span class="badge bg-warning-subtle text-warning border">Verification Pending</span>
+                    {% endif %}
+                </div>
+                <p class="text-muted mb-0"><i class="fa-solid fa-location-dot text-success me-1"></i>{{ farmer.location }} • Welcome back, {{ farmer.full_name }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('farmer.orders') }}" class="btn btn-kd-outline">
+                    <i class="fa-solid fa-truck-fast me-1"></i>Incoming Orders
+                    {% if metrics.pending_orders > 0 %}
+                    <span class="badge bg-danger ms-1">{{ metrics.pending_orders }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('farmer.add_product') }}" class="btn btn-kd-primary">
+                    <i class="fa-solid fa-plus me-1"></i>Add New Produce
+                </a>
+            </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="small text-muted fw-bold">Total Gross Sales</span>
+                        <span class="kd-kpi-icon bg-success-subtle text-success"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+                    </div>
+                    <h3 class="fw-bold mb-0">₹{{ "{:,.2f}".format(metrics.total_sales) }}</h3>
+                    <small class="text-muted">{{ metrics.total_orders }} total orders</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="small text-muted fw-bold">Your Net Earnings (98%)</span>
+                        <span class="kd-kpi-icon bg-primary-subtle text-primary"><i class="fa-solid fa-wallet"></i></span>
+                    </div>
+                    <h3 class="fw-bold text-success mb-0">₹{{ "{:,.2f}".format(metrics.total_earnings) }}</h3>
+                    <small class="text-success">Delivered: ₹{{ "{:,.2f}".format(metrics.delivered_earnings) }}</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="small text-muted fw-bold">Pending Action</span>
+                        <span class="kd-kpi-icon bg-warning-subtle text-warning"><i class="fa-solid fa-clock"></i></span>
+                    </div>
+                    <h3 class="fw-bold mb-0">{{ metrics.pending_orders }}</h3>
+                    <small class="text-muted">Orders awaiting accept/reject</small>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kd-kpi-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="small text-muted fw-bold">Active Listings</span>
+                        <span class="kd-kpi-icon bg-info-subtle text-info"><i class="fa-solid fa-seedling"></i></span>
+                    </div>
+                    <h3 class="fw-bold mb-0">{{ metrics.active_products }} / {{ metrics.total_products }}</h3>
+                    <small class="text-muted">Visible in marketplace</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-area text-success me-2"></i>14-Day Direct Earnings Trend (₹)</h5>
+                    <canvas id="farmerEarningsChart" height="120"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="kd-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-success me-2"></i>Order Status Mix</h5>
+                    <canvas id="farmerStatusChart" height="190"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Incoming Orders -->
+        <div class="kd-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Incoming Orders</h5>
+                <a href="{{ url_for('farmer.orders') }}" class="btn btn-sm btn-kd-outline">Manage All Orders</a>
+            </div>
+            {% if recent_orders %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Earnings</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in recent_orders %}
+                        <tr>
+                            <td class="fw-bold">{{ o.order_number }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ o.buyer.full_name }}</div>
+                                <small class="text-muted">{{ o.delivery_phone }}</small>
+                            </td>
+                            <td class="small">
+                                {% for item in o.items %}
+                                    <div>{{ item.product_name }} ({{ item.quantity|int }} {{ item.unit }})</div>
+                                {% endfor %}
+                            </td>
+                            <td class="fw-bold text-success">₹{{ "{:,.2f}".format(o.farmer_earnings) }}</td>
+                            <td><span class="badge bg-success-subtle text-success border">{{ o.status }}</span></td>
+                            <td class="small text-muted">{{ o.created_at.strftime('%d %b %Y') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No orders received yet. Ensure your produce listings are active!</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const res = await fetch("{{ url_for('farmer.analytics_data') }}");
+    const data = await res.json();
+
+    new Chart(document.getElementById("farmerEarningsChart"), {
+        type: "line",
+        data: {
+            labels: data.daily_labels,
+            datasets: [{
+                label: "Net Earnings (₹)",
+                data: data.daily_earnings,
+                borderColor: "#0f4c3a",
+                backgroundColor: "rgba(16, 185, 129, 0.16)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById("farmerStatusChart"), {
+        type: "doughnut",
+        data: {
+            labels: data.status_labels,
+            datasets: [{
+                data: data.status_values,
+                backgroundColor: ["#0f4c3a", "#10b981", "#e07a5f", "#f59e0b", "#0ea5e9", "#64748b"]
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+    });
+});
+</script>
+{% endblock %}

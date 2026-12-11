@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Moderate Products — Admin{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="mb-4">
+            <h2 class="fw-bold mb-1">Moderate Marketplace Produce</h2>
+            <p class="text-muted mb-0">Inspect pricing, quality tags, and visibility across all farmer listings.</p>
+        </div>
+
+        <div class="kd-card p-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th>Farmer</th>
+                            <th>Price vs Mandi</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ url_for('static', filename=p.image_path) }}" alt="" class="rounded-2" style="width: 48px; height: 48px; object-fit: cover;">
+                                    <div>
+                                        <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="fw-bold text-dark text-decoration-none">{{ p.name }}</a>
+                                        <small class="d-block text-muted">{{ p.category }} • {{ p.location }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ p.farmer.display_farm }}</div>
+                                <small class="text-muted">{{ p.farmer.full_name }}</small>
+                            </td>
+                            <td>
+                                <strong class="text-success">₹{{ "{:,.0f}".format(p.price) }}/{{ p.unit }}</strong>
+                                <small class="d-block text-muted">Mandi: ₹{{ "{:,.0f}".format(p.benchmark_price) }}</small>
+                            </td>
+                            <td>{{ p.quantity|int }} {{ p.unit }}</td>
+                            <td>
+                                <span class="badge {% if p.is_available %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ 'Visible' if p.is_available else 'Hidden' }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <form method="POST" action="{{ url_for('admin.toggle_product', product_id=p.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-light border">{{ 'Hide' if p.is_available else 'Show' }}</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.delete_product', product_id=p.id) }}" onsubmit="return confirm('Permanently delete this listing?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

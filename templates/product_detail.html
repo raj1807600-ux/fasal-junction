@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-success">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.marketplace', category=product.category) }}" class="text-success">{{ product.category }}</a></li>
+                <li class="breadcrumb-item active">{{ product.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="kd-card kd-detail-3d">
+                    <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}" class="w-100 rounded-4" style="max-height: 430px; object-fit: cover;">
+                </div>
+
+                <!-- Farm Origin Map -->
+                <div class="kd-card p-3 mt-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0"><i class="fa-solid fa-location-crosshairs text-success me-2"></i>Farm Origin: {{ product.location }}</h6>
+                        <span class="badge bg-success-subtle text-success">OpenStreetMap Verified</span>
+                    </div>
+                    <div id="productOriginMap" class="kd-map-sm"></div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="kd-card p-4 h-100">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">{{ product.category }}</span>
+                        <span class="badge bg-light text-dark border px-3 py-2">{{ product.quality_grade }}</span>
+                        {% if product.is_organic %}
+                        <span class="badge bg-success px-3 py-2"><i class="fa-solid fa-leaf me-1"></i>Organic Certified</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="fw-bold mb-2">{{ product.name }}</h2>
+
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="text-muted">Grown by</span>
+                        <strong>{{ product.farmer.display_farm }}</strong>
+                        {% if product.farmer.is_verified %}
+                        <span class="kd-verified-pill"><i class="fa-solid fa-circle-check"></i>Verified Farmer</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Price Transparency Box -->
+                    <div class="p-3 rounded-4 mb-4" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+                            <div>
+                                <small class="text-success fw-bold text-uppercase">Direct Farm-Gate Price</small>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="display-6 fw-bold text-success">₹{{ "{:,.2f}".format(product.price) }}</span>
+                                    <span class="text-muted fw-semibold">/ {{ product.unit }}</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-muted text-decoration-line-through">Traditional Mandi: ₹{{ "{:,.2f}".format(product.benchmark_price) }}/{{ product.unit }}</div>
+                                {% if internet_match %}
+                                <div class="small text-dark fw-semibold">Internet Online Avg: ₹{{ "{:,.0f}".format(internet_match.internet_min) }}–₹{{ "{:,.0f}".format(internet_match.internet_max) }}/{{ internet_match.unit }}</div>
+                                {% endif %}
+                                <span class="badge bg-success fs-6 mt-1">You Save {{ product.savings_pct }}%</span>
+                            </div>
+                        </div>
+                        <hr class="my-2 border-success border-opacity-25">
+                        <div class="small text-dark">
+                            <i class="fa-solid fa-circle-info text-success me-1"></i>
+                            <strong>98%</strong> (₹{{ "{:,.2f}".format(product.price * 0.98) }}) goes directly to <strong>{{ product.farmer.full_name }}</strong>. Zero middleman commission.
+                        </div>
+                    </div>
+
+                    {% if product.bulk_price and product.min_bulk_qty %}
+                    <div class="alert alert-warning border-warning-subtle rounded-3 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked fs-4 text-warning"></i>
+                        <div>
+                            <strong>Bulk Buyer / HoReCa Rate:</strong> Order <strong>{{ product.min_bulk_qty|int }}+ {{ product.unit }}</strong> to unlock <strong>₹{{ "{:,.2f}".format(product.bulk_price) }}/{{ product.unit }}</strong> automatically in cart!
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <p class="text-secondary mb-4">{{ product.description or "Freshly harvested agricultural produce direct from the farm." }}</p>
+
+                    <div class="row g-2 mb-4 small">
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded-3 border">
+                                <span class="text-muted d-block">Available Stock</span>
+                                <strong>{{ product.quantity|int }} {{ product.unit }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded-3 border">
+                                <span class="text-muted d-block">Harvest Date</span>
+                                <strong>{{ product.harvest_date or "Fresh Batch" }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if active_user and active_user.role == 'buyer' %}
+                        {% if product.is_available and product.quantity > 0 %}
+                        <form method="POST" action="{{ url_for('buyer.add_to_cart', product_id=product.id) }}" class="row g-2 align-items-center">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="col-sm-4">
+                                <div class="input-group input-group-lg">
+                                    <span class="input-group-text bg-white">Qty</span>
+                                    <input type="number" name="quantity" value="1" min="1" max="{{ product.quantity }}" step="1" class="form-control">
+                                </div>
+                            </div>
+                            <div class="col-sm-8">
+                                <button type="submit" class="btn btn-kd-primary btn-lg w-100">
+                                    <i class="fa-solid fa-cart-plus me-2"></i>Add to Cart
+                                </button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-secondary btn-lg w-100" disabled>Currently Out of Stock</button>
+                        {% endif %}
+                    {% elif not active_user %}
+                        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-kd-primary btn-lg w-100">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In as Buyer to Order
+                        </a>
+                    {% else %}
+                        <div class="alert alert-info mb-0 small">
+                            Signed in as <strong>{{ active_user.role|title }}</strong>. Switch to a Buyer account to place orders.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if related_products %}
+        <div class="mt-5">
+            <h4 class="fw-bold mb-3">More in {{ product.category }}</h4>
+            <div class="row g-3">
+                {% for rp in related_products %}
+                <div class="col-6 col-md-3">
+                    <a href="{{ url_for('main.product_detail', product_id=rp.id) }}" class="text-decoration-none">
+                        <div class="kd-card kd-card-hover h-100 overflow-hidden">
+                            <img src="{{ url_for('static', filename=rp.image_path) }}" alt="{{ rp.name }}" class="w-100" style="height: 150px; object-fit: cover;">
+                            <div class="p-3">
+                                <h6 class="fw-bold text-dark text-truncate mb-1">{{ rp.name }}</h6>
+                                <span class="text-success fw-bold">₹{{ "{:,.0f}".format(rp.price) }}/{{ rp.unit }}</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const lat = {{ product.latitude or product.farmer.latitude or 20.5937 }};
+    const lng = {{ product.longitude or product.farmer.longitude or 78.9629 }};
+    const map = L.map("productOriginMap").setView([lat, lng], 9);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    L.marker([lat, lng]).addTo(map)
+        .bindPopup("<strong>{{ product.farmer.display_farm }}</strong><br>{{ product.location }}")
+        .openPopup();
+});
+</script>
+{% endblock %}

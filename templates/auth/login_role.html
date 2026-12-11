@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ portal.title }} — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="mb-4">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-light border rounded-3">
+                <i class="fa-solid fa-arrow-left me-1"></i>Switch Login Portal
+            </a>
+        </div>
+
+        <div class="row justify-content-center g-4">
+            <div class="col-lg-5">
+                <div class="kd-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <span class="kd-brand-badge mb-2"><i class="fa-solid {{ portal.icon }}"></i></span>
+                        <div class="small fw-bold text-uppercase text-success mb-1">{{ portal.role }} section</div>
+                        <h3 class="fw-bold mb-1">{{ portal.title }}</h3>
+                        <p class="text-muted small">{{ portal.subtitle }}</p>
+                    </div>
+
+                    <form id="loginForm" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Email Address</label>
+                            <input type="email" id="loginEmail" name="email" value="{{ email or '' }}" class="form-control form-control-lg rounded-3" required placeholder="you@example.com">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Password</label>
+                            <input type="password" id="loginPassword" name="password" class="form-control form-control-lg rounded-3" required placeholder="Enter password">
+                        </div>
+
+                        <button type="submit" class="btn btn-kd-primary btn-lg w-100 mb-3">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In to {{ portal.role|title }} Portal
+                        </button>
+                    </form>
+
+                    {% if portal.register_endpoint %}
+                    <div class="text-center small text-muted">
+                        New here? <a href="{{ url_for(portal.register_endpoint) }}" class="text-success fw-bold text-decoration-none">{{ portal.register_label }}</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="kd-card p-4 p-md-5 h-100" style="background: linear-gradient(160deg, #f0fdf4 0%, #ffffff 100%);">
+                    <span class="kd-verified-pill mb-2"><i class="fa-solid fa-bolt"></i> {{ portal.role|title }} Demo Access</span>
+                    <h4 class="fw-bold mb-2">One-Click {{ portal.role|title }} Sign In</h4>
+                    <p class="small text-muted mb-4">
+                        Click below to test the {{ portal.role|title }} dashboard and features immediately:
+                    </p>
+
+                    <div class="d-grid gap-3">
+                        {% for d in portal.demos %}
+                        <button type="button" onclick="fillDemoCredentials('{{ d.email }}', '{{ d.pw }}')" class="btn btn-light border text-start p-3 rounded-4 shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-{{ portal.accent }} mb-1">{{ d.badge }}</span>
+                                    <div class="fw-bold text-dark">{{ d.name }}</div>
+                                    <small class="text-muted">{{ d.desc }}</small>
+                                </div>
+                                <i class="fa-solid fa-arrow-right text-success"></i>
+                            </div>
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="small text-muted d-flex flex-wrap gap-2">
+                        <span>Other Portals:</span>
+                        {% if portal.role != 'farmer' %}
+                        <a href="{{ url_for('auth.login_farmer') }}" class="fw-bold text-success text-decoration-none">Farmer Login</a>
+                        {% endif %}
+                        {% if portal.role != 'buyer' %}
+                        <a href="{{ url_for('auth.login_buyer') }}" class="fw-bold text-success text-decoration-none">Buyer Login</a>
+                        {% endif %}
+                        {% if portal.role != 'admin' %}
+                        <a href="{{ url_for('auth.login_admin') }}" class="fw-bold text-dark text-decoration-none">Admin Login</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

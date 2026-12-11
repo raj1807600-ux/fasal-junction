@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Select Login Portal — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-door-open"></i> Separate Portals</span>
+            <h1 class="fw-bold">Choose Your Login Section</h1>
+            <p class="text-muted mx-auto" style="max-width: 620px;">
+                Select whether you want to sign in as a Farmer/FPO, a Consumer/Bulk Buyer, or Platform Admin.
+            </p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <!-- Farmer Portal Card -->
+            <div class="col-md-4">
+                <div class="kd-card kd-card-hover p-4 h-100 d-flex flex-column text-center">
+                    <div class="kd-kpi-icon bg-success-subtle text-success mx-auto mb-3" style="width: 68px; height: 68px; font-size: 1.75rem;">
+                        <i class="fa-solid fa-tractor"></i>
+                    </div>
+                    <span class="badge bg-success-subtle text-success align-self-center mb-2">FARMER SECTION</span>
+                    <h4 class="fw-bold mb-2">Farmer & FPO Portal</h4>
+                    <p class="small text-muted mb-4">
+                        List agricultural produce, upload farm photos, manage incoming orders, and track 98% direct payouts.
+                    </p>
+                    <div class="mt-auto d-grid gap-2">
+                        <a href="{{ url_for('auth.login_farmer') }}" class="btn btn-kd-primary">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Farmer Login
+                        </a>
+                        <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-kd-outline btn-sm">
+                            Register as Farmer
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buyer Portal Card -->
+            <div class="col-md-4">
+                <div class="kd-card kd-card-hover p-4 h-100 d-flex flex-column text-center">
+                    <div class="kd-kpi-icon mx-auto mb-3" style="width: 68px; height: 68px; font-size: 1.75rem; background: var(--kd-terracotta-soft); color: var(--kd-terracotta);">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                    </div>
+                    <span class="badge bg-warning-subtle text-dark align-self-center mb-2">BUYER SECTION</span>
+                    <h4 class="fw-bold mb-2">Consumer & Bulk Buyer</h4>
+                    <p class="small text-muted mb-4">
+                        Browse fresh harvests, unlock bulk HoReCa discounts, checkout directly with farmers, and track orders.
+                    </p>
+                    <div class="mt-auto d-grid gap-2">
+                        <a href="{{ url_for('auth.login_buyer') }}" class="btn btn-kd-secondary">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Buyer Login
+                        </a>
+                        <a href="{{ url_for('auth.register_buyer') }}" class="btn btn-kd-outline btn-sm">
+                            Register as Buyer
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Portal Card -->
+            <div class="col-md-4">
+                <div class="kd-card kd-card-hover p-4 h-100 d-flex flex-column text-center">
+                    <div class="kd-kpi-icon bg-dark-subtle text-dark mx-auto mb-3" style="width: 68px; height: 68px; font-size: 1.75rem;">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <span class="badge bg-dark align-self-center mb-2">ADMIN SECTION</span>
+                    <h4 class="fw-bold mb-2">Admin Control Center</h4>
+                    <p class="small text-muted mb-4">
+                        Verify partner farms, moderate listings, monitor platform GMV, and manage mandi price benchmarks.
+                    </p>
+                    <div class="mt-auto d-grid gap-2">
+                        <a href="{{ url_for('auth.login_admin') }}" class="btn btn-dark rounded-3 py-2 fw-semibold">
+                            <i class="fa-solid fa-lock me-1"></i>Admin Login
+                        </a>
+                        <span class="small text-muted py-1">Authorized personnel only</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

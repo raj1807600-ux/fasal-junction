@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Your Cart & Checkout — Fasal Junction{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-1"><i class="fa-solid fa-cart-shopping text-success me-2"></i>Your Direct Farm Cart</h2>
+                <p class="text-muted mb-0">Orders are routed directly to each farmer for freshest dispatch.</p>
+            </div>
+            <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-outline">Continue Shopping</a>
+        </div>
+
+        {% if summary.entries %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="d-grid gap-3">
+                    {% for entry in summary.entries %}
+                    {% set p = entry.product %}
+                    {% set ci = entry.cart_item %}
+                    <div class="kd-card p-3">
+                        <div class="row align-items-center g-3">
+                            <div class="col-3 col-md-2">
+                                <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="img-fluid rounded-3" style="height: 82px; width: 100%; object-fit: cover;">
+                            </div>
+                            <div class="col-9 col-md-4">
+                                <h6 class="fw-bold mb-1">
+                                    <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="text-dark text-decoration-none">{{ p.name }}</a>
+                                </h6>
+                                <small class="text-muted d-block"><i class="fa-solid fa-tractor text-success me-1"></i>{{ p.farmer.display_farm }}</small>
+                                <small class="text-success fw-semibold">
+                                    ₹{{ "{:,.2f}".format(entry.unit_price) }}/{{ p.unit }}
+                                    {% if entry.is_bulk_applied %}
+                                    <span class="badge bg-warning text-dark ms-1">Bulk Rate Applied!</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="col-7 col-md-3">
+                                <form method="POST" action="{{ url_for('buyer.update_cart', item_id=ci.id) }}" class="d-flex gap-1 align-items-center">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="number" name="quantity" value="{{ ci.quantity|int }}" min="1" max="{{ p.quantity }}" class="form-control form-control-sm rounded-3" style="width: 78px;">
+                                    <button type="submit" class="btn btn-sm btn-light border" title="Update quantity">Update</button>
+                                </form>
+                                <small class="text-muted">Max: {{ p.quantity|int }} {{ p.unit }}</small>
+                            </div>
+                            <div class="col-5 col-md-3 text-end">
+                                <div class="fw-bold fs-5 text-dark">₹{{ "{:,.2f}".format(entry.line_total) }}</div>
+                                <small class="text-success d-block mb-1">Saved ₹{{ "{:,.2f}".format(entry.line_savings) }}</small>
+                                <form method="POST" action="{{ url_for('buyer.remove_from_cart', item_id=ci.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none">
+                                        <i class="fa-solid fa-trash-can me-1"></i>Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Checkout Box -->
+            <div class="col-lg-4">
+                <div class="kd-card p-4 sticky-top" style="top: 86px;">
+                    <h5 class="fw-bold mb-3">Order & Transparency Summary</h5>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span class="text-muted">Traditional Mandi Value</span>
+                        <span class="text-decoration-line-through text-muted">₹{{ "{:,.2f}".format(summary.market_total) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2 text-success fw-bold">
+                        <span>Middleman Savings</span>
+                        <span>- ₹{{ "{:,.2f}".format(summary.total_savings) }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold fs-5">Total Payable</span>
+                        <span class="fw-bold fs-4 text-success">₹{{ "{:,.2f}".format(summary.subtotal) }}</span>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('buyer.checkout') }}" class="d-grid gap-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label class="form-label small fw-bold">Delivery Address *</label>
+                            <textarea name="delivery_address" rows="2" class="form-control rounded-3" required>{{ buyer.address }}</textarea>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Contact Phone *</label>
+                            <input type="text" name="delivery_phone" value="{{ buyer.phone }}" class="form-control rounded-3" required>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Payment Method</label>
+                            <select name="payment_method" class="form-select rounded-3">
+                                <option value="UPI">UPI Direct to Farmer Escrow</option>
+                                <option value="Cash on Delivery">Cash on Delivery</option>
+                                <option value="Bank Transfer / Bulk Credit">Bank Transfer / Bulk HoReCa</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Delivery Note (Optional)</label>
+                            <input type="text" name="buyer_notes" class="form-control rounded-3" placeholder="e.g. Call before arrival">
+                        </div>
+                        <button type="submit" class="btn btn-kd-primary btn-lg w-100">
+                            <i class="fa-solid fa-bag-shopping me-2"></i>Place Direct Order
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="kd-card p-5 text-center">
+            <i class="fa-solid fa-basket-shopping fa-3x text-success mb-3 opacity-50"></i>
+            <h4 class="fw-bold">Your cart is empty</h4>
+            <p class="text-muted">Browse fresh harvests from verified Indian farms and save up to 35% vs retail.</p>
+            <a href="{{ url_for('main.marketplace') }}" class="btn btn-kd-primary">Browse Marketplace</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
