@@ -12,6 +12,7 @@
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ url_for('admin.users', role='farmer') }}" class="btn btn-kd-outline">Verify Farmers ({{ metrics.pending_farmers }})</a>
                 <a href="{{ url_for('admin.benchmarks') }}" class="btn btn-kd-primary">Manage Benchmarks</a>
+                <a href="{{ url_for('admin.export_orders') }}" class="btn btn-light border"><i class="fa-solid fa-file-csv text-success me-1"></i>Export CSV Report</a>
             </div>
         </div>
 
@@ -42,9 +43,17 @@
                 <div class="kd-kpi-card">
                     <small class="text-muted fw-bold">Verified Farms / Total</small>
                     <h3 class="fw-bold mt-1 mb-0">{{ metrics.verified_farmers }} / {{ metrics.farmers }}</h3>
-                    <small class="text-warning fw-semibold">{{ metrics.pending_farmers }} awaiting verification</small>
+                    <small class="text-warning fw-semibold">{{ metrics.pending_farmers }} awaiting • {{ metrics.verification_rate }}% verified</small>
                 </div>
             </div>
+        </div>
+
+        <!-- Financial & Governance Summary Strip -->
+        <div class="kd-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+            <span><i class="fa-solid fa-receipt text-success me-1"></i>Avg Order Value: <strong>₹{{ "{:,.2f}".format(metrics.avg_order_value) }}</strong></span>
+            <span><i class="fa-solid fa-percent text-success me-1"></i>Platform Upkeep (2%): <strong>₹{{ "{:,.2f}".format(metrics.platform_fees) }}</strong></span>
+            <span><i class="fa-solid fa-users text-success me-1"></i>Active Buyers: <strong>{{ metrics.buyers }}</strong> | Products: <strong>{{ metrics.products }}</strong></span>
+            <a href="{{ url_for('admin.products') }}" class="fw-bold text-success text-decoration-none">Moderate Listings →</a>
         </div>
 
         <!-- Charts -->

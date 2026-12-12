@@ -57,7 +57,7 @@
     <!-- Top Info Strip -->
     <div class="kd-top-strip py-1 px-3 small">
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span><i class="fa-solid fa-seedling me-1"></i> <strong>{{ platform_name }}</strong> — Zero Middlemen • 98% Direct to Farmers • Verified AgriTech Marketplace</span>
+            <span><i class="fa-solid fa-seedling me-1"></i> <strong>{{ platform_name }}</strong> — Zero Middlemen • 98% Direct to Farmers {% if demo_mode %}<span class="badge bg-warning text-dark ms-1">DEMO DATA ACTIVE • {{ sih_code }}</span>{% endif %}</span>
             <span class="d-none d-md-inline"><i class="fa-solid fa-shield-halved me-1"></i> Transparent Farm-Gate vs Mandi Pricing</span>
         </div>
     </div>
@@ -97,10 +97,23 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'ai.hub' %}active{% endif %}" href="{{ url_for('ai.hub') }}">
+                            <i class="fa-solid fa-brain me-1 text-success"></i>Fasal AI
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'main.track_order' %}active{% endif %}" href="{{ url_for('main.track_order') }}">
                             <i class="fa-solid fa-truck-fast me-1"></i>Track Order
                         </a>
                     </li>
+
+                    {% if active_user and active_user.role == 'buyer' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'buyer.dashboard' %}active{% endif %}" href="{{ url_for('buyer.dashboard') }}">
+                            <i class="fa-solid fa-gauge me-1 text-success"></i>Buyer Hub
+                        </a>
+                    </li>
+                    {% endif %}
 
                     {% if active_user and active_user.role == 'farmer' %}
                     <li class="nav-item dropdown">
@@ -159,6 +172,7 @@
                                 {% elif active_user.role == 'admin' %}
                                     <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-shield-halved me-2"></i>Admin Dashboard</a></li>
                                 {% else %}
+                                    <li><a class="dropdown-item" href="{{ url_for('buyer.dashboard') }}"><i class="fa-solid fa-gauge me-2"></i>Buyer Hub</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('buyer.orders') }}"><i class="fa-solid fa-receipt me-2"></i>My Orders</a></li>
                                 {% endif %}
                                 <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-user-pen me-2"></i>Profile Settings</a></li>

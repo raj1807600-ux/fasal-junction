@@ -1,7 +1,7 @@
 from collections import defaultdict
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
 from extensions import db
-from models import Product, CartItem, Order, OrderItem
+from models import Product, CartItem, Order, OrderItem, Review
 from utils import current_user, role_required, csrf_protect, generate_order_number
 
 buyer_bp = Blueprint("buyer", __name__, url_prefix="/buyer")
@@ -44,6 +44,91 @@ def _cart_summary(buyer_id: int):
         "total_savings": total_savings,
         "count": len(enriched),
     }
+
+
+@buyer_bp.route("/dashboard")
+@role_required("buyer")
+def dashboard():
+    buyer = current_user()
+    buyer_orders = Order.query.filter_by(buyer_id=buyer.id).order_by(Order.created_at.desc()).all()
+    valid_orders = [o for o in buyer_orders if o.status not in ("Rejected", "Cancelled")]
+    active_orders = [o for o in buyer_orders if o.status in ("Pending", "Accepted", "Packed", "Dispatched")]
+    total_spent = round(sum(o.total_amount for o in valid_orders), 2)
+    total_saved = round(sum(o.estimated_savings for o in valid_orders), 2)
+    review_count = Review.query.filter_by(buyer_id=buyer.id).count()
+    recommended = (
+        Product.query.filter(Product.is_available.is_(True), Product.quantity > 0)
+        .order_by(Product.is_organic.desc(), Product.created_at.desc())
+        .limit(4)
+        .all()
+    )
+
+    return render_template(
+        "buyer/dashboard.html",
+        buyer=buyer,
+        recent_orders=buyer_orders[:5],
+        recommended=recommended,
+        metrics={
+            "total_orders": len(buyer_orders),
+            "active_orders": len(active_orders),
+            "total_spent": total_spent,
+            "total_saved": total_saved,
+            "reviews_written": review_count,
+        },
+    )
+
+
+@buyer_bp.route("/review/<int:product_id>", methods=["POST"])
+@role_required("buyer")
+@csrf_protect
+def add_review(product_id):
+    buyer = current_user()
+    product = Product.query.get_or_404(product_id)
+
+    try:
+        rating = int(request.form.get("rating", 5))
+    except ValueError:
+        rating = 5
+    rating = max(1, min(5, rating))
+    comment = request.form.get("comment", "").strip()[:400]
+
+    if not comment:
+        flash("Please write a brief review comment.", "warning")
+        return redirect(url_for("main.product_detail", product_id=product_id))
+
+    has_purchased = (
+        db.session.query(OrderItem.id)
+        .join(Order)
+        .filter(
+            Order.buyer_id == buyer.id,
+            Order.status.notin_(["Rejected", "Cancelled"]),
+            OrderItem.product_id == product.id,
+        )
+        .first()
+        is not None
+    )
+
+    existing = Review.query.filter_by(product_id=product.id, buyer_id=buyer.id).first()
+    if existing:
+        existing.rating = rating
+        existing.comment = comment
+        existing.is_verified_purchase = existing.is_verified_purchase or has_purchased
+        msg = "Your product review has been updated!"
+    else:
+        db.session.add(
+            Review(
+                product_id=product.id,
+                buyer_id=buyer.id,
+                rating=rating,
+                comment=comment,
+                is_verified_purchase=has_purchased,
+            )
+        )
+        msg = "Thank you! Your review has been published."
+
+    db.session.commit()
+    flash(msg, "success")
+    return redirect(url_for("main.product_detail", product_id=product_id))
 
 
 @buyer_bp.route("/cart")

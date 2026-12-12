@@ -30,6 +30,7 @@
 
                     {% if sample_orders %}
                     <div class="mt-3 d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="badge bg-warning text-dark">DEMO DATA</span>
                         <span class="text-muted fw-semibold">Quick Try:</span>
                         {% for so in sample_orders %}
                         <a href="{{ url_for('main.track_order', order_number=so.order_number) }}"

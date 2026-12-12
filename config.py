@@ -38,4 +38,6 @@ class Config:
 
     # Platform constants
     PLATFORM_NAME = "Fasal Junction"
+    SIH_CODE = "SIH26033"
+    ENABLE_DEMO_MODE = os.environ.get("ENABLE_DEMO_MODE", "1") == "1"
     DEFAULT_PLATFORM_FEE_PCT = 2.0  # Transparent 2% platform upkeep vs 35-50% middleman markup

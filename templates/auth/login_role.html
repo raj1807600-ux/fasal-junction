@@ -47,25 +47,29 @@
             </div>
 
             <div class="col-lg-5">
+                {% if portal.demos and demo_mode %}
                 <div class="kd-card p-4 p-md-5 h-100" style="background: linear-gradient(160deg, #f0fdf4 0%, #ffffff 100%);">
-                    <span class="kd-verified-pill mb-2"><i class="fa-solid fa-bolt"></i> {{ portal.role|title }} Demo Access</span>
-                    <h4 class="fw-bold mb-2">One-Click {{ portal.role|title }} Sign In</h4>
+                    <span class="kd-verified-pill mb-2"><i class="fa-solid fa-bolt"></i> DEMO DATA • Judge Quick Access</span>
+                    <h4 class="fw-bold mb-2">One-Click {{ portal.role|title }} Demo</h4>
                     <p class="small text-muted mb-4">
-                        Click below to test the {{ portal.role|title }} dashboard and features immediately:
+                        Explore seeded <strong>DEMO DATA</strong> for the {{ portal.role|title }} dashboard via secure server-side session login (no credentials exposed):
                     </p>
 
                     <div class="d-grid gap-3">
                         {% for d in portal.demos %}
-                        <button type="button" onclick="fillDemoCredentials('{{ d.email }}', '{{ d.pw }}')" class="btn btn-light border text-start p-3 rounded-4 shadow-sm">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <span class="badge bg-{{ portal.accent }} mb-1">{{ d.badge }}</span>
-                                    <div class="fw-bold text-dark">{{ d.name }}</div>
-                                    <small class="text-muted">{{ d.desc }}</small>
+                        <form method="POST" action="{{ url_for('auth.demo_login', preset=d.preset) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-light border text-start p-3 rounded-4 shadow-sm w-100">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="badge bg-{{ portal.accent }} mb-1">{{ d.badge }}</span>
+                                        <div class="fw-bold text-dark">{{ d.name }}</div>
+                                        <small class="text-muted">{{ d.desc }}</small>
+                                    </div>
+                                    <i class="fa-solid fa-arrow-right text-success"></i>
                                 </div>
-                                <i class="fa-solid fa-arrow-right text-success"></i>
-                            </div>
-                        </button>
+                            </button>
+                        </form>
                         {% endfor %}
                     </div>
 
@@ -78,11 +82,28 @@
                         {% if portal.role != 'buyer' %}
                         <a href="{{ url_for('auth.login_buyer') }}" class="fw-bold text-success text-decoration-none">Buyer Login</a>
                         {% endif %}
-                        {% if portal.role != 'admin' %}
                         <a href="{{ url_for('auth.login_admin') }}" class="fw-bold text-dark text-decoration-none">Admin Login</a>
-                        {% endif %}
                     </div>
                 </div>
+                {% else %}
+                <div class="kd-card p-4 p-md-5 h-100">
+                    <span class="badge bg-dark mb-2"><i class="fa-solid fa-shield-halved me-1"></i>Protected Access</span>
+                    <h4 class="fw-bold mb-2">Role Security Policy</h4>
+                    <p class="small text-muted mb-3">
+                        Administrator accounts require authorized credentials configured via server environment variables (`ADMIN_PASSWORD`). One-click unauthenticated admin bypass is disabled for platform security.
+                    </p>
+                    <ul class="small text-muted d-grid gap-2 mb-4">
+                        <li><i class="fa-solid fa-lock text-success me-2"></i>CSRF-protected session authentication</li>
+                        <li><i class="fa-solid fa-user-shield text-success me-2"></i>Strict role-based access enforcement (`@role_required`)</li>
+                        <li><i class="fa-solid fa-file-shield text-success me-2"></i>Validated file uploads & input sanitization</li>
+                    </ul>
+                    <div class="small text-muted d-flex flex-wrap gap-2">
+                        <span>Switch Portal:</span>
+                        <a href="{{ url_for('auth.login_farmer') }}" class="fw-bold text-success text-decoration-none">Farmer Login</a>
+                        <a href="{{ url_for('auth.login_buyer') }}" class="fw-bold text-success text-decoration-none">Buyer Login</a>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

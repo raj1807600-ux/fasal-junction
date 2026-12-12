@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}Fasal AI Hub — ML Quality, Price & Demand Intelligence{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-microchip"></i> Real scikit-learn + Computer Vision Models • {{ sih_code }}</span>
+            <h1 class="fw-bold">Fasal AI Intelligence Hub</h1>
+            <p class="text-muted mx-auto" style="max-width: 720px;">
+                Genuine machine learning tools built with <strong>scikit-learn</strong>, <strong>NumPy</strong>, and <strong>Pillow</strong> to help farmers grade produce fairly, forecast Mandi prices, and optimize inventory demand.
+            </p>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <!-- 1. Onion Quality Detection -->
+            <div class="col-lg-6">
+                <div class="kd-card p-4 h-100" data-csrf="{{ csrf_token() }}" id="onionAiCard">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge bg-success-subtle text-success mb-1">COMPUTER VISION + RANDOM FOREST</span>
+                            <h4 class="fw-bold mb-0"><i class="fa-solid fa-camera text-success me-2"></i>Onion Quality Detection</h4>
+                        </div>
+                        <span class="badge bg-light text-dark border">120-Tree RF</span>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        Upload an onion photo to analyze pixel-level skin color richness, dark blemish/mold ratio, green sprouting, and surface uniformity.
+                    </p>
+
+                    <form id="onionQualityForm" enctype="multipart/form-data" class="mb-3">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-8">
+                                <input type="file" id="onionImageInput" name="onion_image" accept="image/png,image/jpeg,image/webp" class="form-control rounded-3" required>
+                            </div>
+                            <div class="col-sm-4">
+                                <button type="submit" id="onionAnalyzeBtn" class="btn btn-kd-primary w-100">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Grade Photo
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img id="onionPreviewImg" src="" alt="Onion preview" class="rounded-3 border d-none" style="width: 96px; height: 96px; object-fit: cover;">
+                        <div id="onionEmptyState" class="small text-muted">
+                            <i class="fa-solid fa-circle-info text-success me-1"></i>
+                            Select any PNG/JPG/WEBP onion image. Predictions come from real pixel feature extraction + `RandomForestClassifier` probabilities.
+                        </div>
+                    </div>
+
+                    <div id="onionResultBox" class="d-none p-3 rounded-4 border bg-light">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <div>
+                                <small class="text-muted text-uppercase fw-bold d-block">Predicted Quality Grade</small>
+                                <h5 id="onionGradeText" class="fw-bold text-success mb-0"></h5>
+                            </div>
+                            <span id="onionConfidenceBadge" class="badge bg-success fs-6 px-3 py-2"></span>
+                        </div>
+
+                        <div id="onionWarningBox" class="alert alert-warning py-2 px-3 small d-none mb-2"></div>
+                        <p id="onionAdviceText" class="small text-dark mb-3"></p>
+
+                        <h6 class="small fw-bold text-muted text-uppercase mb-2">Extracted Visual Pixel Metrics</h6>
+                        <div class="row g-2 small mb-3" id="onionMetricsGrid"></div>
+
+                        <h6 class="small fw-bold text-muted text-uppercase mb-2">Model Class Probabilities</h6>
+                        <div id="onionProbsList" class="d-grid gap-1 small mb-2"></div>
+                        <small id="onionModelInfo" class="text-muted d-block"></small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. AI Mandi Price Prediction -->
+            <div class="col-lg-6">
+                <div class="kd-card p-4 h-100" id="priceAiCard">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge bg-warning-subtle text-dark mb-1">GRADIENT BOOSTING REGRESSOR</span>
+                            <h4 class="fw-bold mb-0"><i class="fa-solid fa-chart-line text-success me-2"></i>AI Mandi Price Predictor</h4>
+                        </div>
+                        <span class="badge bg-light text-dark border">R² {{ default_prediction.model_r2 }}</span>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        Predict wholesale Mandi prices across Indian regions, seasons, arrival supply, and buyer demand — plus compute an optimal direct Farm-Gate price.
+                    </p>
+
+                    <form id="pricePredictForm" class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Crop / Commodity</label>
+                            <select name="commodity" class="form-select rounded-3">
+                                {% for c in commodities %}
+                                <option value="{{ c }}" {% if c == default_prediction.commodity %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Region / State</label>
+                            <select name="region" class="form-select rounded-3">
+                                {% for r in regions %}
+                                <option value="{{ r }}" {% if r == default_prediction.region %}selected{% endif %}>{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Month (1–12)</label>
+                            <input type="number" name="month" min="1" max="12" value="{{ current_month }}" class="form-control rounded-3">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Mandi Arrivals</label>
+                            <select name="arrival_level" class="form-select rounded-3">
+                                <option value="low">Low Supply</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="high">High Surplus</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Buyer Demand</label>
+                            <select name="demand_level" class="form-select rounded-3">
+                                <option value="low">Soft</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="high">Peak Festive</option>
+                            </select>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-kd-primary w-100">
+                                <i class="fa-solid fa-calculator me-1"></i>Run ML Price Forecast
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="priceResultBox" class="p-3 rounded-4 border bg-light">
+                        <div class="row g-2 text-center mb-2">
+                            <div class="col-4">
+                                <small class="text-muted d-block">Predicted Mandi</small>
+                                <strong id="predMandiVal" class="fs-5 text-dark">₹{{ "{:,.2f}".format(default_prediction.predicted_mandi_price) }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-success fw-bold d-block">Recommended Farm</small>
+                                <strong id="predFarmVal" class="fs-5 text-success">₹{{ "{:,.2f}".format(default_prediction.recommended_farm_price) }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Online Retail Est.</small>
+                                <strong id="predOnlineVal" class="fs-5 text-muted">₹{{ "{:,.2f}".format(default_prediction.projected_online_price) }}</strong>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top small">
+                            <span id="predTrendBadge" class="badge bg-success-subtle text-success px-2 py-1">{{ default_prediction.trend }}</span>
+                            <span id="predMetricsText" class="text-muted">Holdout R²: {{ default_prediction.model_r2 }} | MAE: ₹{{ default_prediction.model_mae }}</span>
+                        </div>
+                        <small id="predModelNote" class="text-muted d-block mt-2">{{ default_prediction.model_info }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Crop Demand Prediction & Farmer Recommendations -->
+        <div class="kd-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <span class="badge bg-success-subtle text-success mb-1">LIVE SQLALCHEMY + DEMAND SCORING</span>
+                    <h4 class="fw-bold mb-0"><i class="fa-solid fa-fire-flame-curved text-success me-2"></i>Crop Demand Forecast & Smart Farmer Recommendations</h4>
+                </div>
+                <span class="badge bg-light text-dark border">Live Order Velocity + Stock Signals</span>
+            </div>
+
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                    <canvas id="aiDemandChart" height="210"></canvas>
+                </div>
+                <div class="col-lg-7">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Crop</th>
+                                    <th>Demand Score</th>
+                                    <th>Current / Suggested Price</th>
+                                    <th>AI Recommendation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in demand_insights %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('main.product_detail', product_id=d.product_id) }}" class="fw-bold text-dark text-decoration-none">{{ d.name }}</a>
+                                        <div class="text-muted">Ordered: {{ d.units_ordered|int }} {{ d.unit }} | Stock: {{ d.stock|int }} {{ d.unit }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ d.badge_class }} mb-1">{{ d.demand_tier }}</span>
+                                        <div class="fw-bold">{{ d.demand_score }}/100</div>
+                                    </td>
+                                    <td>
+                                        <strong>₹{{ "{:,.0f}".format(d.current_price) }}</strong>
+                                        <div class="text-success">AI Target: ₹{{ "{:,.0f}".format(d.suggested_price) }}/{{ d.unit }}</div>
+                                    </td>
+                                    <td class="text-muted">{{ d.pricing_tip }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const csrfToken = document.getElementById("onionAiCard")?.dataset.csrf || "";
+
+    // 1. Onion Quality Upload & Live ML Prediction
+    const onionInput = document.getElementById("onionImageInput");
+    const onionPreview = document.getElementById("onionPreviewImg");
+    const onionEmpty = document.getElementById("onionEmptyState");
+    const onionForm = document.getElementById("onionQualityForm");
+    const onionBtn = document.getElementById("onionAnalyzeBtn");
+
+    if (onionInput && onionPreview) {
+        onionInput.addEventListener("change", (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                onionPreview.src = ev.target.result;
+                onionPreview.classList.remove("d-none");
+                if (onionEmpty) onionEmpty.classList.add("d-none");
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    if (onionForm) {
+        onionForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!onionInput.files?.length) return;
+            onionBtn.disabled = true;
+            onionBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Analyzing...';
+
+            try {
+                const fd = new FormData();
+                fd.append("onion_image", onionInput.files[0]);
+                const res = await fetch("{{ url_for('ai.onion_quality') }}", {
+                    method: "POST",
+                    headers: { "X-CSRF-Token": csrfToken },
+                    body: fd
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "Analysis failed.");
+                    return;
+                }
+                document.getElementById("onionResultBox").classList.remove("d-none");
+                document.getElementById("onionGradeText").textContent = data.grade;
+                document.getElementById("onionConfidenceBadge").textContent = `${data.confidence_pct}% Confidence`;
+                document.getElementById("onionAdviceText").textContent = data.recommendation;
+                document.getElementById("onionModelInfo").textContent = data.model_info;
+
+                const warnEl = document.getElementById("onionWarningBox");
+                if (data.warning) {
+                    warnEl.textContent = data.warning;
+                    warnEl.classList.remove("d-none");
+                } else {
+                    warnEl.classList.add("d-none");
+                }
+
+                const m = data.visual_metrics;
+                document.getElementById("onionMetricsGrid").innerHTML = [
+                    ["Skin Hue Match", `${m.onion_tone_pct}%`],
+                    ["Dark Blemish", `${m.blemish_pct}%`],
+                    ["Green Sprout", `${m.sprout_pct}%`],
+                    ["Uniformity", `${m.uniformity_pct}%`],
+                    ["Brightness", `${m.brightness_pct}%`],
+                    ["Edge Texture", `${m.sharpness_score}`]
+                ].map(([k, v]) => `
+                    <div class="col-4"><div class="p-2 bg-white rounded-3 border text-center">
+                        <span class="text-muted d-block">${k}</span><strong>${v}</strong>
+                    </div></div>
+                `).join("");
+
+                document.getElementById("onionProbsList").innerHTML = Object.entries(data.class_probabilities).map(([lbl, pct]) => `
+                    <div>
+                        <div class="d-flex justify-content-between"><span>${lbl}</span><strong>${pct}%</strong></div>
+                        <div class="progress" style="height: 6px;"><div class="progress-bar bg-success" style="width: ${pct}%"></div></div>
+                    </div>
+                `).join("");
+            } finally {
+                onionBtn.disabled = false;
+                onionBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles me-1"></i>Grade Photo';
+            }
+        });
+    }
+
+    // 2. AI Mandi Price Predictor
+    const priceForm = document.getElementById("pricePredictForm");
+    if (priceForm) {
+        priceForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = Object.fromEntries(new FormData(priceForm).entries());
+            const res = await fetch("{{ url_for('ai.price_predict') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) return;
+            document.getElementById("predMandiVal").textContent = `₹${data.predicted_mandi_price.toFixed(2)}/${data.unit}`;
+            document.getElementById("predFarmVal").textContent = `₹${data.recommended_farm_price.toFixed(2)}/${data.unit}`;
+            document.getElementById("predOnlineVal").textContent = `₹${data.projected_online_price.toFixed(2)}/${data.unit}`;
+            document.getElementById("predTrendBadge").textContent = data.trend;
+            document.getElementById("predMetricsText").textContent = `Holdout R²: ${data.model_r2} | MAE: ₹${data.model_mae}`;
+            document.getElementById("predModelNote").textContent = data.model_info;
+        });
+    }
+
+    // 3. Demand Score Chart
+    const dCtx = document.getElementById("aiDemandChart");
+    if (dCtx) {
+        new Chart(dCtx, {
+            type: "bar",
+            data: {
+                labels: {{ demand_insights | map(attribute='name') | list | tojson }}.map(n => n.slice(0, 18) + (n.length > 18 ? "..." : "")),
+                datasets: [{
+                    label: "Demand Score (0-100)",
+                    data: {{ demand_insights | map(attribute='demand_score') | list | tojson }},
+                    backgroundColor: "#0f4c3a",
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                scales: { x: { min: 0, max: 100 } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -68,6 +68,10 @@ class FasalJunctionE2ETest(unittest.TestCase):
             "/api/internet-prices",
             "/track-order",
             "/track-order?order_number=KD-2026-1003-D5E6",
+            "/compare",
+            "/compare?ids=1,2",
+            "/fasal-ai/",
+            "/fasal-ai/demand-forecast",
             "/auth/login",
             "/auth/login/farmer",
             "/auth/login/buyer",
@@ -243,6 +247,83 @@ class FasalJunctionE2ETest(unittest.TestCase):
             follow_redirects=True,
         )
         self.assertIn("Green Okra", r.get_data(as_text=True))
+        csv_res = self.client.get("/admin/export-orders")
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertIn("Order Number", csv_res.get_data(as_text=True))
+
+    def test_ml_hub_onion_quality_and_price_prediction(self):
+        page = self.client.get("/fasal-ai/")
+        self.assertEqual(page.status_code, 200)
+        csrf = self.extract_csrf(page.get_data(as_text=True))
+
+        # 1. Onion quality ML inference with red-onion-toned image
+        onion_buf = io.BytesIO()
+        Image.new("RGB", (224, 224), color=(155, 58, 72)).save(onion_buf, format="JPEG")
+        onion_buf.seek(0)
+        q_res = self.client.post(
+            "/fasal-ai/onion-quality",
+            data={"onion_image": (onion_buf, "red_onion.jpg")},
+            headers={"X-CSRF-Token": csrf},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(q_res.status_code, 200)
+        q_json = q_res.get_json()
+        self.assertTrue(q_json["ok"])
+        self.assertIn("Grade", q_json["grade"])
+        self.assertGreater(q_json["confidence_pct"], 0)
+        self.assertIn("onion_tone_pct", q_json["visual_metrics"])
+
+        # 2. Mandi Price ML prediction
+        p_res = self.client.post(
+            "/fasal-ai/predict-price",
+            json={"commodity": "Nashik Red Onions", "region": "Maharashtra", "month": 11, "arrival_level": "low", "demand_level": "high"},
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(p_res.status_code, 200)
+        p_json = p_res.get_json()
+        self.assertTrue(p_json["ok"])
+        self.assertGreater(p_json["predicted_mandi_price"], p_json["recommended_farm_price"])
+        self.assertIn("model_r2", p_json)
+
+    def test_security_demo_login_reviews_and_buyer_hub(self):
+        # Verify no passwords leaked in HTML templates
+        for login_path in ["/auth/login/farmer", "/auth/login/buyer", "/auth/login/admin"]:
+            html = self.client.get(login_path).get_data(as_text=True)
+            for pw in ["Farmer@123", "Buyer@123", "Admin@123"]:
+                self.assertNotIn(pw, html)
+
+        # Verify admin demo-login is disallowed
+        r_f = self.client.get("/auth/login/farmer")
+        csrf = self.extract_csrf(r_f.get_data(as_text=True))
+        self.assertEqual(self.client.post("/auth/demo-login/admin", data={"csrf_token": csrf}).status_code, 404)
+
+        # Server-side Farmer demo login + quick restock
+        res = self.client.post("/auth/demo-login/farmer_rajeshwar", data={"csrf_token": csrf}, follow_redirects=True)
+        self.assertIn("Sahyadri Organic Orchards", res.get_data(as_text=True))
+        self.assertIn("AI Crop Demand", res.get_data(as_text=True))
+        r_prods = self.client.get("/farmer/products")
+        csrf = self.extract_csrf(r_prods.get_data(as_text=True))
+        r_restock = self.client.post("/farmer/products/1/restock", data={"csrf_token": csrf, "quantity": "900"}, follow_redirects=True)
+        self.assertIn("900", r_restock.get_data(as_text=True))
+        self.client.post("/auth/logout", data={"csrf_token": csrf})
+
+        # Server-side Buyer demo login + Buyer Hub + Review submission
+        r_b = self.client.get("/auth/login/buyer")
+        csrf = self.extract_csrf(r_b.get_data(as_text=True))
+        res_b = self.client.post("/auth/demo-login/buyer_ananya", data={"csrf_token": csrf}, follow_redirects=True)
+        self.assertEqual(res_b.status_code, 200)
+        hub_res = self.client.get("/buyer/dashboard")
+        self.assertEqual(hub_res.status_code, 200)
+        self.assertIn("Total Saved vs Mandi", hub_res.get_data(as_text=True))
+
+        r_prod = self.client.get("/product/1")
+        csrf = self.extract_csrf(r_prod.get_data(as_text=True))
+        rev_res = self.client.post(
+            "/buyer/review/1",
+            data={"csrf_token": csrf, "rating": "5", "comment": "Super fresh direct from Nashik!"},
+            follow_redirects=True,
+        )
+        self.assertIn("Super fresh direct from Nashik!", rev_res.get_data(as_text=True))
 
 
 if __name__ == "__main__":

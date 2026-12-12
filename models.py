@@ -94,6 +94,7 @@ class Product(db.Model):
 
     farmer = db.relationship("User", back_populates="products")
     cart_items = db.relationship("CartItem", back_populates="product", cascade="all, delete-orphan")
+    reviews = db.relationship("Review", back_populates="product", cascade="all, delete-orphan", order_by="Review.created_at.desc()")
 
     @property
     def benchmark_price(self) -> float:
@@ -113,6 +114,23 @@ class Product(db.Model):
         if self.bulk_price and self.min_bulk_qty and qty >= self.min_bulk_qty:
             return round(self.bulk_price, 2)
         return round(self.price, 2)
+
+    @property
+    def avg_rating(self) -> float:
+        if not self.reviews:
+            return 0.0
+        return round(sum(r.rating for r in self.reviews) / len(self.reviews), 1)
+
+    @property
+    def review_count(self) -> int:
+        return len(self.reviews)
+
+    @property
+    def estimated_delivery(self) -> str:
+        cat = (self.category or "").lower()
+        if "vegetable" in cat or "fruit" in cat:
+            return "24–48 hrs (Cold-Chain Fresh)"
+        return "2–4 days (Farm Direct Dispatch)"
 
 
 class CartItem(db.Model):
@@ -191,3 +209,18 @@ class MarketBenchmark(db.Model):
         if self.mandi_avg_price <= 0:
             return 0
         return max(0, round(((self.mandi_avg_price - self.farm_gate_avg_price) / self.mandi_avg_price) * 100))
+
+
+class Review(db.Model):
+    __tablename__ = "reviews"
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    buyer_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    rating = db.Column(db.Integer, nullable=False)  # 1 to 5
+    comment = db.Column(db.String(400), nullable=False, default="")
+    is_verified_purchase = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    product = db.relationship("Product", back_populates="reviews")
+    buyer = db.relationship("User")

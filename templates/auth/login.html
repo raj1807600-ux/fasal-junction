@@ -4,13 +4,26 @@
 {% block content %}
 <section class="py-5">
     <div class="container">
-        <div class="text-center mb-5">
-            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-door-open"></i> Separate Portals</span>
+        <div class="text-center mb-4">
+            <span class="kd-verified-pill mb-2"><i class="fa-solid fa-door-open"></i> Separate Portals • {{ sih_code }}</span>
             <h1 class="fw-bold">Choose Your Login Section</h1>
-            <p class="text-muted mx-auto" style="max-width: 620px;">
+            <p class="text-muted mx-auto" style="max-width: 660px;">
                 Select whether you want to sign in as a Farmer/FPO, a Consumer/Bulk Buyer, or Platform Admin.
             </p>
         </div>
+
+        {% if demo_mode %}
+        <div class="kd-card p-3 mb-4 border-success-subtle bg-success-subtle small">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="badge bg-warning text-dark me-2">DEMO DATA • JUDGE FLOW</span>
+                    <strong>Recommended Walkthrough:</strong>
+                    1) Farmer Demo (Add crop / Accept order) → 2) Fasal AI Hub (Onion ML grading & Mandi forecast) → 3) Buyer Demo (Compare, Review, Cart & Checkout) → 4) Track Order.
+                </div>
+                <a href="{{ url_for('ai.hub') }}" class="btn btn-sm btn-kd-primary">Try Fasal AI Hub →</a>
+            </div>
+        </div>
+        {% endif %}
 
         <div class="row g-4 justify-content-center">
             <!-- Farmer Portal Card -->

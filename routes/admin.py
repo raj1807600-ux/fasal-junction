@@ -1,6 +1,8 @@
+import csv
+import io
 from collections import defaultdict
 from datetime import timedelta
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, Response
 from sqlalchemy import func
 from extensions import db
 from models import User, Product, Order, MarketBenchmark, utcnow
@@ -22,7 +24,10 @@ def dashboard():
     valid_orders = Order.query.filter(Order.status.notin_(["Rejected", "Cancelled"])).all()
     gmv = round(sum(o.total_amount for o in valid_orders), 2)
     farmer_payouts = round(sum(o.farmer_earnings for o in valid_orders), 2)
+    platform_fees = round(sum(o.platform_fee for o in valid_orders), 2)
     consumer_savings = round(sum(o.estimated_savings for o in valid_orders), 2)
+    avg_order_value = round(gmv / len(valid_orders), 2) if valid_orders else 0.0
+    verification_rate = round((verified_farmers / total_farmers) * 100) if total_farmers else 0
 
     recent_orders = Order.query.order_by(Order.created_at.desc()).limit(6).all()
     unverified_list = User.query.filter_by(role="farmer", is_verified=False).all()
@@ -43,7 +48,10 @@ def dashboard():
             "orders": total_orders,
             "gmv": gmv,
             "farmer_payouts": farmer_payouts,
+            "platform_fees": platform_fees,
             "consumer_savings": consumer_savings,
+            "avg_order_value": avg_order_value,
+            "verification_rate": verification_rate,
         },
         recent_orders=recent_orders,
         unverified_list=unverified_list,
@@ -220,3 +228,29 @@ def delete_benchmark(bid):
     db.session.commit()
     flash("Benchmark entry deleted.", "info")
     return redirect(url_for("admin.benchmarks"))
+
+
+@admin_bp.route("/export-orders")
+@role_required("admin")
+def export_orders():
+    """Exports platform order ledger as CSV for admin auditing."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Order Number", "Date", "Buyer", "Farmer", "Status", "Total (INR)", "Farmer Payout (INR)", "Platform Fee (INR)", "Buyer Savings (INR)"])
+    for o in Order.query.order_by(Order.created_at.desc()).all():
+        writer.writerow([
+            o.order_number,
+            o.created_at.strftime("%Y-%m-%d %H:%M"),
+            o.buyer.full_name,
+            o.farmer.display_farm,
+            o.status,
+            f"{o.total_amount:.2f}",
+            f"{o.farmer_earnings:.2f}",
+            f"{o.platform_fee:.2f}",
+            f"{o.estimated_savings:.2f}",
+        ])
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=fasal_junction_orders_report.csv"},
+    )

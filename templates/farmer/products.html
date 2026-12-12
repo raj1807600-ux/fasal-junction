@@ -31,10 +31,16 @@
                         <div class="small text-muted mb-2">
                             Stock: <strong>{{ p.quantity|int }} {{ p.unit }}</strong> • {{ p.location }}
                         </div>
-                        <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <div class="d-flex align-items-baseline gap-2 mb-2">
                             <span class="fs-5 fw-bold text-success">₹{{ "{:,.2f}".format(p.price) }}/{{ p.unit }}</span>
                             <small class="text-muted text-decoration-line-through">Mandi: ₹{{ "{:,.0f}".format(p.benchmark_price) }}</small>
                         </div>
+
+                        <form method="POST" action="{{ url_for('farmer.restock_product', product_id=p.id) }}" class="d-flex gap-1 align-items-center mb-3">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="number" step="1" min="0" name="quantity" value="{{ p.quantity|int }}" class="form-control form-control-sm rounded-3" style="max-width: 90px;">
+                            <button type="submit" class="btn btn-sm btn-light border">Update Stock</button>
+                        </form>
 
                         <div class="mt-auto d-flex flex-wrap gap-2 pt-2 border-top">
                             <a href="{{ url_for('farmer.edit_product', product_id=p.id) }}" class="btn btn-sm btn-kd-outline flex-fill">

@@ -89,6 +89,52 @@
             </div>
         </div>
 
+        <!-- AI Crop Demand & Smart Pricing Insights -->
+        <div class="kd-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-brain text-success me-2"></i>AI Crop Demand & Smart Pricing Suggestions</h5>
+                    <small class="text-muted">Live order velocity & mandi margin analysis across your farm listings</small>
+                </div>
+                <a href="{{ url_for('ai.hub') }}" class="btn btn-sm btn-kd-outline">Open Fasal AI Hub →</a>
+            </div>
+            {% if demand_insights %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Your Produce</th>
+                            <th>Demand Score</th>
+                            <th>Your Price / Mandi</th>
+                            <th>Smart Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for di in demand_insights %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ di.name }}</div>
+                                <small class="text-muted">Stock: {{ di.stock|int }} {{ di.unit }} • Ordered: {{ di.units_ordered|int }}</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ di.badge_class }}">{{ di.demand_tier }}</span>
+                                <span class="fw-bold ms-1">{{ di.demand_score }}/100</span>
+                            </td>
+                            <td>
+                                <strong class="text-success">₹{{ "{:,.0f}".format(di.current_price) }}</strong> /
+                                <span class="text-muted">₹{{ "{:,.0f}".format(di.mandi_benchmark) }}</span>
+                            </td>
+                            <td class="text-muted">{{ di.pricing_tip }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Add produce listings to unlock AI demand scoring and smart pricing tips.</p>
+            {% endif %}
+        </div>
+
         <!-- Recent Incoming Orders -->
         <div class="kd-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">

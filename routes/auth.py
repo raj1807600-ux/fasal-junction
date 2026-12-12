@@ -1,10 +1,17 @@
 from urllib.parse import urlparse
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, abort
 from extensions import db
 from models import User
 from utils import current_user, login_required, csrf_protect
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
+
+DEMO_PRESET_EMAILS = {
+    "farmer_rajeshwar": ("farmer", "rajeshwar@farm.in"),
+    "farmer_harpreet": ("farmer", "harpreet@farm.in"),
+    "buyer_ananya": ("buyer", "ananya@buyer.in"),
+    "buyer_vikram": ("buyer", "vikram@bulkbuyer.in"),
+}
 
 PORTAL_META = {
     "farmer": {
@@ -17,18 +24,16 @@ PORTAL_META = {
         "register_label": "Register as New Farmer / FPO",
         "demos": [
             {
-                "badge": "FARMER",
+                "preset": "farmer_rajeshwar",
+                "badge": "DEMO FARMER",
                 "name": "Rajeshwar Patil — Sahyadri Orchards",
                 "desc": "Nashik, MH • Manage produce & incoming orders",
-                "email": "rajeshwar@farm.in",
-                "pw": "Farmer@123",
             },
             {
-                "badge": "GRAIN FPO",
+                "preset": "farmer_harpreet",
+                "badge": "DEMO GRAIN FPO",
                 "name": "Harpreet Singh Gill — Satluj Farms",
                 "desc": "Ludhiana, PB • Basmati & Wheat listings",
-                "email": "harpreet@farm.in",
-                "pw": "Farmer@123",
             },
         ],
     },
@@ -42,18 +47,16 @@ PORTAL_META = {
         "register_label": "Create Consumer / Bulk Buyer Account",
         "demos": [
             {
-                "badge": "CONSUMER",
+                "preset": "buyer_ananya",
+                "badge": "DEMO CONSUMER",
                 "name": "Ananya Deshmukh — Household Buyer",
                 "desc": "Pune, MH • Browse, cart, checkout & track orders",
-                "email": "ananya@buyer.in",
-                "pw": "Buyer@123",
             },
             {
-                "badge": "BULK HORECA",
+                "preset": "buyer_vikram",
+                "badge": "DEMO BULK HORECA",
                 "name": "Vikram Mehta — FreshKart HoReCa",
                 "desc": "New Delhi • Automatic bulk tier discounts",
-                "email": "vikram@bulkbuyer.in",
-                "pw": "Buyer@123",
             },
         ],
     },
@@ -65,15 +68,7 @@ PORTAL_META = {
         "accent": "dark",
         "register_endpoint": None,
         "register_label": None,
-        "demos": [
-            {
-                "badge": "ADMIN",
-                "name": "Dr. Aarav Sharma — Platform Admin",
-                "desc": "Verify farmers, analytics & mandi benchmarks",
-                "email": "admin@fasaljunction.in",
-                "pw": "Admin@123",
-            },
-        ],
+        "demos": [],
     },
 }
 
@@ -184,6 +179,30 @@ def login_admin():
             return resp
 
     return render_template("auth/login_role.html", portal=PORTAL_META["admin"], email=email)
+
+
+@auth_bp.route("/demo-login/<preset>", methods=["POST"])
+@csrf_protect
+def demo_login(preset):
+    if not current_app.config.get("ENABLE_DEMO_MODE"):
+        abort(403)
+    entry = DEMO_PRESET_EMAILS.get(preset)
+    if not entry:
+        abort(404)
+    role, email = entry
+    user = User.query.filter_by(email=email, role=role).first()
+    if not user or not user.is_active:
+        flash("Demo account is currently unavailable.", "warning")
+        return redirect(url_for("auth.login"))
+
+    session.clear()
+    session.permanent = True
+    session["user_id"] = user.id
+    session["user_role"] = user.role
+    session["user_name"] = user.full_name
+    session["is_demo_session"] = True
+    flash(f"Signed into DEMO DATA account: {user.full_name} ({role.title()}).", "info")
+    return _redirect_by_role(role)
 
 
 def _create_account(role: str, template_name: str):

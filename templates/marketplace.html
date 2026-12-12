@@ -94,9 +94,14 @@
             <div class="col-lg-9">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="text-muted small fw-semibold">Showing <strong>{{ products|length }}</strong> direct farm listings</span>
-                    <a href="{{ url_for('main.farms_map') }}" class="btn btn-sm btn-light border rounded-3">
-                        <i class="fa-solid fa-map-pin text-success me-1"></i>View on Map
-                    </a>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('main.compare_products') }}" class="btn btn-sm btn-light border rounded-3">
+                            <i class="fa-solid fa-code-compare text-success me-1"></i>Compare Produce
+                        </a>
+                        <a href="{{ url_for('main.farms_map') }}" class="btn btn-sm btn-light border rounded-3">
+                            <i class="fa-solid fa-map-pin text-success me-1"></i>View on Map
+                        </a>
+                    </div>
                 </div>
 
                 {% if products %}
@@ -117,17 +122,25 @@
                             <div class="p-3 d-flex flex-column flex-grow-1">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="small fw-bold text-success">{{ p.category }}</span>
-                                    <span class="badge bg-light text-dark border">{{ p.quality_grade }}</span>
+                                    <div class="d-flex align-items-center gap-1">
+                                        {% if p.review_count > 0 %}
+                                        <span class="badge bg-warning-subtle text-dark border"><i class="fa-solid fa-star text-warning me-1"></i>{{ p.avg_rating }} ({{ p.review_count }})</span>
+                                        {% endif %}
+                                        <span class="badge bg-light text-dark border">{{ p.quality_grade }}</span>
+                                    </div>
                                 </div>
                                 <h6 class="fw-bold mb-1">
                                     <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="text-dark text-decoration-none">{{ p.name }}</a>
                                 </h6>
                                 <small class="text-muted mb-1">
                                     <i class="fa-solid fa-tractor me-1 text-success"></i>{{ p.farmer.display_farm }}
-                                    {% if p.farmer.is_verified %}<i class="fa-solid fa-circle-check text-primary ms-1" title="Verified Farmer"></i>{% endif %}
+                                    {% if p.farmer.is_verified %}<span class="badge bg-primary-subtle text-primary ms-1"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>{% endif %}
+                                </small>
+                                <small class="text-muted mb-1">
+                                    <i class="fa-solid fa-location-dot me-1 text-success"></i>{{ p.location }} • Stock: <strong>{{ p.quantity|int }} {{ p.unit }}</strong>
                                 </small>
                                 <small class="text-muted mb-2">
-                                    <i class="fa-solid fa-location-dot me-1 text-success"></i>{{ p.location }} • Stock: <strong>{{ p.quantity|int }} {{ p.unit }}</strong>
+                                    <i class="fa-solid fa-calendar-check me-1 text-success"></i>Harvest: {{ p.harvest_date or "Fresh Batch" }} • <i class="fa-solid fa-truck-fast ms-1 text-success"></i> {{ p.estimated_delivery }}
                                 </small>
 
                                 {% if p.bulk_price and p.min_bulk_qty %}
@@ -135,6 +148,11 @@
                                     <i class="fa-solid fa-boxes-packing me-1"></i>Bulk ({{ p.min_bulk_qty|int }}+ {{ p.unit }}): <strong>₹{{ "{:,.0f}".format(p.bulk_price) }}/{{ p.unit }}</strong>
                                 </div>
                                 {% endif %}
+
+                                <div class="form-check small mb-2">
+                                    <input class="form-check-input fj-compare-check" type="checkbox" value="{{ p.id }}" id="cmp{{ p.id }}">
+                                    <label class="form-check-label text-muted" for="cmp{{ p.id }}">Compare listing</label>
+                                </div>
 
                                 <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
                                     <div>
@@ -169,5 +187,35 @@
             </div>
         </div>
     </div>
+
+    <!-- Floating Compare Action Bar -->
+    <div id="fjCompareBar" class="position-fixed bottom-0 start-50 translate-middle-x mb-3 px-4 py-2 rounded-pill shadow-lg bg-dark text-white d-none align-items-center gap-3" style="z-index: 1050;">
+        <span class="small fw-semibold"><span id="fjCompareCount">0</span> crops selected</span>
+        <a id="fjCompareGo" href="{{ url_for('main.compare_products') }}" class="btn btn-sm btn-kd-secondary rounded-pill">Compare Side-by-Side →</a>
+    </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const checks = document.querySelectorAll(".fj-compare-check");
+    const bar = document.getElementById("fjCompareBar");
+    const countEl = document.getElementById("fjCompareCount");
+    const goBtn = document.getElementById("fjCompareGo");
+    const updateCompare = () => {
+        const ids = Array.from(checks).filter(c => c.checked).map(c => c.value).slice(0, 4);
+        if (ids.length >= 2) {
+            bar.classList.remove("d-none");
+            bar.classList.add("d-flex");
+            countEl.textContent = ids.length;
+            goBtn.href = `/compare?ids=${ids.join(",")}`;
+        } else {
+            bar.classList.add("d-none");
+            bar.classList.remove("d-flex");
+        }
+    };
+    checks.forEach(c => c.addEventListener("change", updateCompare));
+});
+</script>
 {% endblock %}

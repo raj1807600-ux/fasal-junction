@@ -1,6 +1,7 @@
+import os
 from datetime import timedelta
 from extensions import db
-from models import User, Product, Order, OrderItem, MarketBenchmark, utcnow
+from models import User, Product, Order, OrderItem, MarketBenchmark, Review, utcnow
 
 
 def seed_database():
@@ -23,7 +24,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    admin.set_password("Admin@123")
+    admin.set_password(os.environ.get("ADMIN_PASSWORD", "Admin@123"))
 
     # 2. Verified & Pending Farmers across India
     farmer1 = User(
@@ -40,7 +41,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    farmer1.set_password("Farmer@123")
+    farmer1.set_password(os.environ.get("DEMO_FARMER_PASSWORD", "Farmer@123"))
 
     farmer2 = User(
         full_name="Harpreet Singh Gill",
@@ -56,7 +57,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    farmer2.set_password("Farmer@123")
+    farmer2.set_password(os.environ.get("DEMO_FARMER_PASSWORD", "Farmer@123"))
 
     farmer3 = User(
         full_name="Meenakshi Devi",
@@ -72,7 +73,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    farmer3.set_password("Farmer@123")
+    farmer3.set_password(os.environ.get("DEMO_FARMER_PASSWORD", "Farmer@123"))
 
     farmer4 = User(
         full_name="Mahendra Kushwaha",
@@ -88,7 +89,7 @@ def seed_database():
         is_verified=False,  # Pending admin verification for demo
         is_active=True,
     )
-    farmer4.set_password("Farmer@123")
+    farmer4.set_password(os.environ.get("DEMO_FARMER_PASSWORD", "Farmer@123"))
 
     # 3. Consumer & Bulk Buyer Accounts
     buyer_consumer = User(
@@ -105,7 +106,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    buyer_consumer.set_password("Buyer@123")
+    buyer_consumer.set_password(os.environ.get("DEMO_BUYER_PASSWORD", "Buyer@123"))
 
     buyer_bulk = User(
         full_name="Vikram Mehta (FreshKart HoReCa)",
@@ -121,7 +122,7 @@ def seed_database():
         is_verified=True,
         is_active=True,
     )
-    buyer_bulk.set_password("Buyer@123")
+    buyer_bulk.set_password(os.environ.get("DEMO_BUYER_PASSWORD", "Buyer@123"))
 
     db.session.add_all([admin, farmer1, farmer2, farmer3, farmer4, buyer_consumer, buyer_bulk])
     db.session.flush()
@@ -415,4 +416,30 @@ def seed_database():
         MarketBenchmark(commodity_name="Alphonso Mango Crate", category="Fruits", mandi_avg_price=1050.0, farm_gate_avg_price=680.0, unit="crate", region="Konkan / Nashik"),
     ]
     db.session.add_all(benchmarks)
+    db.session.commit()
+    seed_reviews_if_missing()
+
+
+def seed_reviews_if_missing():
+    """Seeds initial verified buyer reviews if reviews table is empty (safe for existing DBs)."""
+    if Review.query.first() is not None:
+        return
+
+    buyer_c = User.query.filter_by(email="ananya@buyer.in").first()
+    buyer_b = User.query.filter_by(email="vikram@bulkbuyer.in").first()
+    prods = Product.query.order_by(Product.id.asc()).all()
+    if not buyer_c or not prods:
+        return
+
+    sample_reviews = [
+        (prods[0].id, buyer_c.id, 5, "Extremely fresh vine tomatoes, arrived in 24 hours without bruising. Much sweeter than supermarket stock.", True),
+        (prods[1].id, (buyer_b or buyer_c).id, 5, "Uniform size and dry cured Nashik onions — great bulk rate for our restaurant kitchen.", True),
+        (prods[3].id if len(prods) > 3 else prods[0].id, (buyer_b or buyer_c).id, 5, "Authentic long-grain 1121 Basmati, zero adulteration and huge savings vs wholesale distributors.", True),
+        (prods[5].id if len(prods) > 5 else prods[0].id, (buyer_b or buyer_c).id, 5, "Deep golden Erode turmeric with strong aroma. Verified farm batch!", True),
+        (prods[6].id if len(prods) > 6 else prods[0].id, buyer_c.id, 4, "Pure raw multiflora honey, clean glass jar packaging.", True),
+    ]
+    for pid, bid, rating, comment, verified in sample_reviews:
+        db.session.add(
+            Review(product_id=pid, buyer_id=bid, rating=rating, comment=comment, is_verified_purchase=verified)
+        )
     db.session.commit()

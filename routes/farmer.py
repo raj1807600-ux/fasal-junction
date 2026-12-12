@@ -3,6 +3,7 @@ from datetime import timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
 from extensions import db
 from models import Product, Order, OrderItem, utcnow
+from ml_engine import build_demand_and_pricing_insights
 from utils import (
     current_user,
     role_required,
@@ -31,12 +32,15 @@ def dashboard():
     delivered_earnings = round(sum(o.farmer_earnings for o in delivered_orders), 2)
     pending_count = sum(1 for o in orders if o.status == "Pending")
     active_products = sum(1 for p in products if p.is_available and p.quantity > 0)
+    all_orders = Order.query.all()
+    demand_insights = build_demand_and_pricing_insights(products, all_orders)
 
     return render_template(
         "farmer/dashboard.html",
         farmer=farmer,
         products=products[:6],
         recent_orders=orders[:6],
+        demand_insights=demand_insights,
         metrics={
             "total_sales": total_sales,
             "total_earnings": total_earnings,
@@ -165,6 +169,10 @@ def _save_product_form(farmer, product=None):
         flash("Bulk or Mandi benchmark price must be numeric.", "danger")
         return redirect(request.url)
 
+    if market_price <= 0 or (bulk_price is not None and (bulk_price <= 0 or bulk_price > price)):
+        flash("Mandi price must be positive, and bulk price must be positive and not exceed retail price.", "danger")
+        return redirect(request.url)
+
     image_file = request.files.get("image")
     uploaded_rel_path = None
     if image_file and image_file.filename:
@@ -213,6 +221,30 @@ def _save_product_form(farmer, product=None):
 
     db.session.commit()
     flash(action_msg, "success")
+    return redirect(url_for("farmer.products"))
+
+
+@farmer_bp.route("/products/<int:product_id>/restock", methods=["POST"])
+@role_required("farmer")
+@csrf_protect
+def restock_product(product_id):
+    farmer = current_user()
+    product = Product.query.get_or_404(product_id)
+    if product.farmer_id != farmer.id:
+        abort(403)
+    try:
+        new_qty = float(request.form.get("quantity", product.quantity))
+    except ValueError:
+        flash("Invalid stock quantity.", "danger")
+        return redirect(url_for("farmer.products"))
+    if new_qty < 0:
+        flash("Stock quantity cannot be negative.", "danger")
+        return redirect(url_for("farmer.products"))
+    product.quantity = round(new_qty, 2)
+    if product.quantity > 0:
+        product.is_available = True
+    db.session.commit()
+    flash(f"Updated stock for '{product.name}' to {product.quantity:g} {product.unit}.", "success")
     return redirect(url_for("farmer.products"))
 
 

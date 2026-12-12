@@ -270,6 +270,31 @@ def product_detail(product_id):
     )
 
 
+@main_bp.route("/compare")
+def compare_products():
+    raw_ids = request.args.get("ids", "").strip()
+    ids = []
+    for part in raw_ids.split(","):
+        part = part.strip()
+        if part.isdigit():
+            val = int(part)
+            if val not in ids:
+                ids.append(val)
+    ids = ids[:4]
+
+    if ids:
+        products = Product.query.filter(Product.id.in_(ids), Product.is_available.is_(True)).all()
+    else:
+        products = (
+            Product.query.filter(Product.is_available.is_(True), Product.quantity > 0)
+            .order_by(Product.created_at.desc())
+            .limit(3)
+            .all()
+        )
+    all_choices = Product.query.filter(Product.is_available.is_(True)).order_by(Product.name.asc()).all()
+    return render_template("compare.html", products=products, all_choices=all_choices, selected_ids=[p.id for p in products])
+
+
 @main_bp.route("/farms-map")
 def farms_map():
     farmers = User.query.filter_by(role="farmer", is_active=True).all()

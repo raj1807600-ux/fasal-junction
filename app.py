@@ -5,7 +5,7 @@ from config import Config
 from extensions import db
 from models import CartItem
 from routes import register_blueprints
-from seed import seed_database
+from seed import seed_database, seed_reviews_if_missing
 from utils import current_user, get_csrf_token
 
 load_dotenv()
@@ -30,6 +30,8 @@ def create_app(config_class=Config):
             "cart_count": cart_count,
             "csrf_token": get_csrf_token,
             "platform_name": app.config["PLATFORM_NAME"],
+            "sih_code": app.config["SIH_CODE"],
+            "demo_mode": app.config["ENABLE_DEMO_MODE"],
         }
 
     @app.errorhandler(403)
@@ -48,6 +50,7 @@ def create_app(config_class=Config):
         db.create_all()
         try:
             seed_database()
+            seed_reviews_if_missing()
         except Exception:
             db.session.rollback()
 

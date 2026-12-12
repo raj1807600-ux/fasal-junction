@@ -413,15 +413,3 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
-
-// Helper for 1-click demo login buttons
-function fillDemoCredentials(email, password) {
-    const emailEl = document.getElementById("loginEmail");
-    const passEl = document.getElementById("loginPassword");
-    const formEl = document.getElementById("loginForm");
-    if (emailEl && passEl && formEl) {
-        emailEl.value = email;
-        passEl.value = password;
-        formEl.submit();
-    }
-}
